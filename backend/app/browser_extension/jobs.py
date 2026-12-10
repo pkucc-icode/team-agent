@@ -16,6 +16,7 @@ from app.identity import Principal, require
 from app.identity.http import principal_for_digest, token_digest, token_from_request
 from app.local_connectors import browser_connector_enabled
 from .releases import database
+from .data import DataQuery
 
 BROWSER_TOOL_NAME = "browser_action"
 JOB_TIMEOUT = 25
@@ -152,6 +153,7 @@ class BrowserResult(BaseModel):
     tabs: list[BrowserTab] | None = Field(default=None, max_length=20)
     page: BrowserPage | None = None
     copied: str | None = Field(default=None, max_length=4000)
+    data: str | None = Field(default=None, max_length=8000)
 
 
 class BrowserClient(BaseModel):
@@ -161,6 +163,7 @@ class BrowserClient(BaseModel):
 class BrowserClaim(BrowserClient):
     other_client_ids: list[UUID] = Field(default_factory=list, max_length=49)
     scope: tuple[str, str] | None = None
+    data_only: bool = False
 
 
 class BrowserTurnCheck(BaseModel):
@@ -171,16 +174,19 @@ class BrowserCompletion(BrowserClient):
     result: BrowserResult
 
 
-def usable_turn(db, principal, session_id, turn_id):
+def usable_turn(db, principal, session_id, turn_id, connector=None, client_id=None):
     from app.chat import ChatTurn, get_agent, owned_session
 
     conversation = owned_session(db, principal, session_id)
     agent = get_agent(db, principal, conversation.agent_id)
     turn = db.get(ChatTurn, turn_id)
-    if not browser_connector_enabled(agent.capabilities):
-        raise HTTPException(403, "当前智能体的浏览器工具已停用")
     if not turn or turn.conversation_id != session_id or turn.status != "running" or turn.stop_requested:
         raise HTTPException(409, "本轮对话已结束或停止")
+    if connector is not None:
+        if connector not in agent.capabilities.get("mcp", ()) or turn.browser_client_id != client_id:
+            raise HTTPException(403, "本轮对话无权使用此浏览器数据连接器")
+    elif not browser_connector_enabled(agent.capabilities):
+        raise HTTPException(403, "当前智能体的浏览器工具已停用")
 
 
 def usable_scheduled_run(db, principal, task_id, run_id, *, lock=False):
@@ -246,7 +252,7 @@ async def claim(request: Request, payload: BrowserClaim,
     clients = tuple(dict.fromkeys(map(str, (payload.client_id, *payload.other_client_ids))))
     interval = 1.5
     while True:
-        job = await anyio.to_thread.run_sync(claim_job, workspaces, principal, clients, digest)
+        job = await anyio.to_thread.run_sync(claim_job, workspaces, principal, clients, digest, payload.data_only)
         if job is not None:
             return job
         remaining = deadline - time.monotonic()
@@ -256,11 +262,12 @@ async def claim(request: Request, payload: BrowserClaim,
         interval = min(interval + 0.5, 3.0)
 
 
-def claim_job(workspaces, principal, clients, digest):
+def claim_job(workspaces, principal, clients, digest, data_only=False):
     with workspaces.session() as db, db.begin():
         job = db.scalar(select(BrowserJob).where(
             BrowserJob.tenant_id == principal.tenant_id, BrowserJob.user_id == principal.user_id,
             BrowserJob.status == "queued", BrowserJob.expires_at > now(),
+            *((BrowserJob.kind == "data",) if data_only else ()),
             or_(BrowserJob.client_id.in_(clients),
                 and_(BrowserJob.kind == "automation", BrowserJob.client_id == "")),
         ).order_by(BrowserJob.expires_at, BrowserJob.id).limit(1).with_for_update(skip_locked=True))
@@ -279,6 +286,8 @@ def claim_job(workspaces, principal, clients, digest):
                     job.client_id = run.browser_client_id
                     return None
                 run.browser_client_id = client
+            elif job.kind == "data":
+                usable_turn(db, principal, job.session_id, job.turn_id, job.command["connector"], client)
             else:
                 usable_turn(db, principal, job.session_id, job.turn_id)
         except HTTPException as error:
@@ -299,6 +308,8 @@ def finish(request: Request, job_id: str, payload: BrowserCompletion, principal:
             raise HTTPException(404, "浏览器操作已结束或不可用")
         if job.kind == "automation":
             usable_scheduled_run(db, principal, job.session_id, job.turn_id)
+        elif job.kind == "data":
+            usable_turn(db, principal, job.session_id, job.turn_id, job.command["connector"], job.client_id)
         job.status, job.result = "done", payload.result.model_dump(exclude_none=True)
     return Response(status_code=204)
 
@@ -308,6 +319,9 @@ def enqueue(db, digest, client_id, session_id, turn_id, command):
         principal = principal_for_digest(session, digest)
         if not principal.allows("agents.read"):
             raise HTTPException(403, "当前账号无权使用智能体对话")
+        if isinstance(command, DataQuery):
+            usable_turn(session, principal, session_id, turn_id, command.connector, str(client_id))
+            return add_job(session, principal, str(client_id), session_id, turn_id, command, "data")
         usable_turn(session, principal, session_id, turn_id)
         return add_job(session, principal, str(client_id), session_id, turn_id, command, "chat")
 

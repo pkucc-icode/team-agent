@@ -27,7 +27,7 @@ from app.uploads.service import MAX_SIZE, owned_upload
 
 PUBLISH_PERMISSION = "connectors.browser.publish"
 ASSETS = Path(__file__).with_name("assets")
-BUILTIN_VERSION = json.loads((ASSETS / "manifest.json").read_text())["version"]
+BUILTIN_VERSION = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))["version"]
 BUILTIN_PATCH = int(BUILTIN_VERSION.rsplit(".", 1)[1])
 router = APIRouter(prefix="/connectors/browser-extension", tags=["browser extension"])
 

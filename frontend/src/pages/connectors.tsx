@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BrowserConnectorCard } from '@/features/browser-extension/connector-card'
+import { BrowserDataCard } from '@/features/browser-extension/data-card'
 import { browserApi, releaseKey } from '@/features/browser-extension/api'
 import { useBrowserStatus } from '@/features/browser-extension/use-browser-status'
 import type { ConnectorStatus } from '@/state/queries'
@@ -48,6 +49,7 @@ export function ConnectorsPage({ plugin }: { plugin: ConnectorStatus }) {
               <BrowserConnectorCard release={release.data} connection={localStatus.data} checking={localStatus.isPending}
                 failed={release.isError} onPublished={(next) => client.setQueryData(releaseKey, next)} />
             )}
+            {group === groups[0] && <BrowserDataCard />}
             {group.items.map((item) => (
               <Card key={item.id}>
                 <CardHeader>

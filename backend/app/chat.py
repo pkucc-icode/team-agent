@@ -24,6 +24,7 @@ from .agents_domain.models import AgentRecord, now
 from .agents_domain.routes import Reader, Writer, _db, _visible
 from .automation.tools import AUTOMATION_TOOLSET, execute_automation_tool
 from .browser_extension.jobs import execute_browser
+from .browser_extension.data import DataConnector, configured_data_connectors, data_query
 from .chat_attachments import AttachmentContent, MAX_ATTACHMENT_TEXT, MAX_IMAGE_BYTES, attachment_text, open_attachment, prepare_attachment
 from .chat_files import SAVE_FILE_TOOLSET, publish_session_file, save_session_file, saved_file_view
 from .chat_runtime import MAX_ANSWER, MAX_HISTORY, RUN_BUDGETS, RunDifficulty, initial_rounds, run_agent, system_prompt
@@ -806,7 +807,9 @@ def reserve_turn(request, principal, session_id, payload, retry_id=None, *, enqu
                              and bool(agent.capabilities.get("knowledge_bases")))
         browser_enabled = bool(payload.browser_client_id and browser_connector_enabled(agent.capabilities))
         connector_ids = set(agent.capabilities.get("mcp", ()))
-        mcp_connectors = tuple(connector for connector in configured_connectors(request, principal.tenant_id) if connector.key in connector_ids)
+        available_connectors = (*configured_connectors(request, principal.tenant_id),
+                                *configured_data_connectors(request, principal.tenant_id))
+        mcp_connectors = tuple(connector for connector in available_connectors if connector.key in connector_ids)
         automation_zone = request.app.state.config.automation_timezone if AUTOMATION_TOOLSET in toolsets else None
         needs_identity = can_personal_file or automation_zone or office_files or can_write_office or libraries or payload.file_references or payload.personal_file_ids or can_save_file or knowledge_enabled or browser_enabled or mcp_connectors
         can_remember = requests_rule(payload.text) and principal.allows("agents.write")
@@ -1122,7 +1125,12 @@ async def generate_turn(database, store, payload, reservation, feed, *, managed_
             async def invoke_mcp(tool, arguments):
                 try:
                     await anyio.to_thread.run_sync(verify_mcp_access, database, reference_digest, session_id, tool.connector.key)
-                    result = await call_mcp_tool(tool, arguments)
+                    if isinstance(tool.connector, DataConnector):
+                        if payload.browser_client_id is None:
+                            return {"error": "请安装浏览器数据连接器并保持当前工作台打开"}
+                        result = await browser(data_query(tool.connector, arguments))
+                    else:
+                        result = await call_mcp_tool(tool, arguments)
                     await anyio.to_thread.run_sync(verify_mcp_access, database, reference_digest, session_id, tool.connector.key)
                     return result
                 except HTTPException as exc:
@@ -1304,13 +1312,18 @@ async def generate_turn(database, store, payload, reservation, feed, *, managed_
             messages.append({"role": "user", "content": content})
             mcp_tools = {}
             if mcp_connectors and payload.initial_steps != 1:
+                remote_connectors = []
                 for connector in mcp_connectors:
+                    if isinstance(connector, DataConnector):
+                        mcp_tools[connector.tool_name] = connector.agent_tool()
+                        continue
+                    remote_connectors.append(connector)
                     feed.publish("trace", step={
                         "id": connector.key, "kind": "tool", "title": "发现 MCP 工具", "name": connector.name,
                         "status": "running",
                     })
-                listings = await asyncio.gather(*(discover_mcp_tools(item) for item in mcp_connectors))
-                for connector, listing in zip(mcp_connectors, listings):
+                listings = await asyncio.gather(*(discover_mcp_tools(item) for item in remote_connectors))
+                for connector, listing in zip(remote_connectors, listings):
                     mcp_tools.update(listing)
                     feed.publish("trace", step={
                         "id": connector.key, "kind": "tool", "title": "发现 MCP 工具", "name": connector.name,

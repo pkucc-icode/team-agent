@@ -8,6 +8,7 @@ from app.identity import Principal, require
 from app.identity.creator_names import usernames_by_id
 from app.knowledge.models import Library
 from app.local_connectors import configured_connectors, connector_catalog
+from app.browser_extension.data import configured_data_connectors
 from app.sharing import (
     DeleteMode, cancel_publication, check_delete_mode, lock_sharing, pending_for, pending_requests, permits,
     protect_pending_request, require_permission, submit, team_delete_mode, withdraw_approval_id,
@@ -155,7 +156,9 @@ def _bound_model(session, tenant_id, model):
 
 @router.get("/local-connectors")
 def agent_local_connectors(request: Request, principal: Reader):
-    return {"items": connector_catalog(configured_connectors(request, principal.tenant_id))}
+    connectors = (*configured_connectors(request, principal.tenant_id),
+                  *configured_data_connectors(request, principal.tenant_id))
+    return {"items": connector_catalog(connectors)}
 
 
 @router.get("/model-providers")

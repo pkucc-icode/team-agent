@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+import pytest
 
 from app import local_connectors
 from app.settings import Settings
@@ -103,13 +104,15 @@ def test_streamable_http_connector_discovers_and_calls_tools(monkeypatch):
     assert "tools/list" in methods and "tools/call" in methods
 
 
-def test_agent_uses_only_enabled_mcp_and_rechecks_binding_before_call(tmp_path, monkeypatch):
+@pytest.mark.parametrize("browser_data", [False, True], ids=["mcp", "browser-data"])
+def test_agent_uses_only_enabled_connector_and_rechecks_binding_before_call(tmp_path, monkeypatch, browser_data):
     import json
     from uuid import uuid4
 
     import httpx
     from app import chat
     from app.agents_domain.models import AgentRecord
+    from app.browser_extension.data import DataConnector
     from app.identity import Principal
 
     app, _, engine = make_client(tmp_path)
@@ -120,27 +123,45 @@ def test_agent_uses_only_enabled_mcp_and_rechecks_binding_before_call(tmp_path, 
     connector = local_connectors.LocalMcpConnector(
         id="catalog", name="资料目录", url="http://localhost:9009/mcp", tools=["read_item"],
     )
-    app.state.config = Settings(local_mcp_connectors=(connector,))
+    if browser_data:
+        connector = DataConnector(id="catalog", name="资料目录", description="查目录",
+                                  url="https://catalog.example/api/items", tool="read_item",
+                                  parameters=("key",), fields=("name",), tenants=("tenant-a",))
+        app.state.config = Settings(browser_data_connectors=(connector,))
+    else:
+        app.state.config = Settings(local_mcp_connectors=(connector,))
     monkeypatch.setattr(chat, "principal_for_digest", lambda db, digest: Principal(
         tenant_id="tenant-a", user_id="owner", permissions=frozenset({"agents.read"}),
         role="owner", display_name="Owner", session_id="fixture",
     ))
     calls = []
     completions = []
-    tool_name = "mcp_catalog__read_item"
+    tool_name = connector.tool_name if browser_data else "mcp_catalog__read_item"
     tool = local_connectors.McpTool(connector, "read_item", {
         "type": "function", "function": {"name": tool_name, "parameters": {"type": "object"}},
     })
     agent_id = None
     revoke = False
+    browser_client = uuid4()
+    expected_result = {"data": '{"rows":[{"name":"目录结果"}]}'} if browser_data else {"text": "目录结果"}
 
     async def discover(item):
+        assert not browser_data
         assert item == connector
         return {tool_name: tool}
 
     async def call(candidate, args):
+        assert not browser_data
         calls.append((candidate.name, args))
-        return {"text": "目录结果"}
+        return expected_result
+
+    async def execute_browser(database, digest, client_id, session_id, turn_id, command):
+        assert browser_data
+        assert client_id == browser_client
+        assert command.connector == connector.key
+        assert command.revision == connector.revision
+        calls.append(("read_item", command.arguments))
+        return expected_result
 
     def provider(request):
         body = json.loads(request.content)
@@ -163,6 +184,7 @@ def test_agent_uses_only_enabled_mcp_and_rechecks_binding_before_call(tmp_path, 
 
     monkeypatch.setattr(chat, "discover_mcp_tools", discover)
     monkeypatch.setattr(chat, "call_mcp_tool", call)
+    monkeypatch.setattr(chat, "execute_browser", execute_browser)
     app.state.platform_http = httpx.AsyncClient(transport=httpx.MockTransport(provider))
     try:
         with TestClient(app, headers={"Authorization": "Bearer " + "x" * 43}) as api:
@@ -178,7 +200,10 @@ def test_agent_uses_only_enabled_mcp_and_rechecks_binding_before_call(tmp_path, 
             endpoint = f"/api/v1/conversations/{session}/turns"
 
             def send():
-                response = api.post(endpoint, json={"request_id": str(uuid4()), "text": "查目录", "max_steps": 2})
+                body = {"request_id": str(uuid4()), "text": "查目录", "max_steps": 2}
+                if browser_data:
+                    body["browser_client_id"] = str(browser_client)
+                response = api.post(endpoint, json=body)
                 assert response.status_code == 200, response.text
                 return [json.loads(line) for line in response.iter_lines()]
 
@@ -190,7 +215,7 @@ def test_agent_uses_only_enabled_mcp_and_rechecks_binding_before_call(tmp_path, 
             events = send()
             assert events[-1]["type"] == "done"
             assert calls == [("read_item", {"key": "A"})]
-            assert completions[-1] == {"text": "目录结果"}
+            assert completions[-1] == expected_result
             assert any(event["type"] == "trace" and event["step"].get("name") == tool_name for event in events)
 
             revoke = True

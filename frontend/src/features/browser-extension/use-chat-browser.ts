@@ -3,6 +3,7 @@ import { createRequestId } from '@/features/uploads/upload-api'
 import { browserApi, extensionRequest, type BrowserJob, type BrowserResult } from './api'
 import type { ClaimWorkerMessage } from './claim-worker'
 import { useBrowserStatus } from './use-browser-status'
+import { useBrowserDataStatus } from './data-api'
 
 function workspaceClient(scope: string, replace = false) {
   const key = 'browser-workspace:' + scope
@@ -19,18 +20,21 @@ function workspaceClient(scope: string, replace = false) {
 
 async function executeJob(job: BrowserJob, clientId: string, signal: AbortSignal) {
   if (signal.aborted) return
-  const result = await extensionRequest<BrowserResult>('execute', { ...job.command, turn_id: job.turn_id })
+  const result = await extensionRequest<BrowserResult>('execute',
+    { ...job.command, turn_id: job.turn_id }, job.command.action === 'data-query')
     .catch((error: Error): BrowserResult => ({ error: error.message }))
   await browserApi.finish(job.id, clientId, result)
 }
 
 export function useChatBrowser(scope: string, active: boolean) {
   const status = useBrowserStatus()
+  const dataStatus = useBrowserDataStatus(active)
   const [clientId, setClientId] = useState(() => workspaceClient(scope))
   const connected = status.data?.taskWindows === true
+  const dataConnected = Boolean(dataStatus.data?.version)
 
   useEffect(() => {
-    if (!connected || !active) return
+    if ((!connected && !dataConnected) || !active) return
     const controller = new AbortController()
     let retryTimer: number | undefined
     let startupTimer: number | undefined
@@ -41,7 +45,7 @@ export function useChatBrowser(scope: string, active: boolean) {
     async function poll() {
       if (controller.signal.aborted) return
       try {
-        const job = await browserApi.claim(clientId, controller.signal, undefined, scope)
+        const job = await browserApi.claim(clientId, controller.signal, undefined, scope, !connected)
         if (job) await executeJob(job, clientId, controller.signal)
         void poll()
       } catch {
@@ -75,6 +79,10 @@ export function useChatBrowser(scope: string, active: boolean) {
     }
 
     const start = window.setTimeout(() => {
+      if (!connected) {
+        pollDirectly()
+        return
+      }
       try {
         const worker = new SharedWorker(new URL('./claim-worker.ts', import.meta.url), { type: 'module' })
         worker.onerror = pollDirectly
@@ -107,7 +115,7 @@ export function useChatBrowser(scope: string, active: boolean) {
       window.clearTimeout(retryTimer)
       closePort()
     }
-  }, [active, clientId, connected, scope])
+  }, [active, clientId, connected, dataConnected, scope])
 
-  return { clientId: active && connected ? clientId : undefined }
+  return { clientId: active && (connected || dataConnected) ? clientId : undefined }
 }

@@ -15,6 +15,7 @@ from .agents_domain import router as agents
 from .automation.routes import router as automation
 from .automation.runner import maintain_automation
 from .browser_extension.jobs import router as browser_jobs
+from .browser_extension.data import router as browser_data
 from .browser_extension.releases import router as browser_releases
 from .chat import router as chat, shutdown_chat_tasks
 from .chat_queue import maintain_chat_queue
@@ -139,7 +140,7 @@ def create_app(config=None, transport=None):
     async def invalid(request, exc):
         return JSONResponse({"detail": "请求参数无效", "request_id": request.state.request_id}, status_code=422)
 
-    for router in (core, integrations, identity, user_directory, role_directory, document_routes, uploads, agents, expert_teams, skills, knowledge, platform, chat, approvals, browser_releases, browser_jobs, automation, collaboration, personal_files, evolution, overview):
+    for router in (core, integrations, identity, user_directory, role_directory, document_routes, uploads, agents, expert_teams, skills, knowledge, platform, chat, approvals, browser_releases, browser_jobs, browser_data, automation, collaboration, personal_files, evolution, overview):
         app.include_router(router, prefix="/api/v1")
     app.include_router(agent_knowledge, prefix="/api/v1")
     return app

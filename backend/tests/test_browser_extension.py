@@ -22,6 +22,53 @@ def test_builtin_extension_is_a_chrome_109_package():
         assert manifest["background"]["service_worker"] in package.namelist()
 
 
+def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path):
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from app.browser_extension.data import DataConnector, router
+    from test_platform_providers import make_client
+
+    app, _, engine = make_client(tmp_path)
+    app.include_router(router, prefix="/api/v1")
+    connector = DataConnector(id="assets", name="Assets", description="Search assets",
+                              tool="search", url="https://assets.example.test/api/assets",
+                              parameters=("keyword",), fields=("name",), tenants=("tenant-a",))
+    app.state.config = SimpleNamespace(browser_data_connectors=(connector,))
+    base = "/api/v1/connectors/browser-data"
+    query = {"tool": connector.tool_name, "revision": connector.revision, "arguments": {"keyword": "nginx"}}
+    outsider = {"x-test-user": "outsider"}
+    try:
+        with TestClient(app) as api:
+            assert api.get(base, headers=outsider).json() == {"items": []}
+            assert api.post(base + "/resolve", json=query, headers=outsider).status_code == 404
+            assert api.post(base + "/resolve", json={**query, "arguments": {"url": "https://other.test"}}).status_code == 422
+            assert api.post(base + "/resolve", json={**query, "revision": "0" * 64}).status_code == 404
+            command = api.post(base + "/resolve", json=query)
+            assert command.status_code == 200, command.text
+            assert command.json() == {
+                **query, "action": "data-query", "connector": "local.browser-data.assets",
+            }
+            download = base + "/download?origin=https://workbench.example.test:8443"
+            host = {"host": "workbench.example.test:8443"}
+            assert api.get(download).status_code == 422
+            assert api.get(download, headers={**host, **outsider}).status_code == 404
+            response = api.get(download, headers=host)
+            assert response.status_code == 200, response.text
+            with ZipFile(BytesIO(response.content)) as archive:
+                manifest = json.loads(archive.read("manifest.json"))
+                assert manifest["minimum_chrome_version"] == "109"
+                assert manifest["optional_host_permissions"] == ["https://assets.example.test/*"]
+                assert "host_permissions" not in manifest
+                assert manifest["permissions"] == ["activeTab"]
+                policy = json.loads(archive.read("policy.json"))
+                assert policy["workbench"] == "https://workbench.example.test:8443"
+                assert policy["tools"][connector.tool_name]["revision"] == connector.revision
+    finally:
+        engine.dispose()
+
+
 def test_upload_requires_manifest_and_rejects_path_traversal():
     with TemporaryFile() as target:
         with ZipFile(target, "w") as package:

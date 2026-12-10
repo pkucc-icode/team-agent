@@ -1,0 +1,25 @@
+window.addEventListener('message', async (event) => {
+  const message = event.data;
+  if (event.source !== window || event.origin !== location.origin ||
+      message?.source !== 'team-agent-data-web' || typeof message.id !== 'string' ||
+      !['status', 'execute'].includes(message.type)) return;
+  function reply(result) {
+    window.postMessage({ source: 'team-agent-data-extension', id: message.id, result }, location.origin);
+  }
+  try {
+    let action;
+    if (message.type === 'execute') {
+      const { tool, revision, arguments: parameters } = message.action ?? {};
+      const response = await fetch('/api/v1/connectors/browser-data/resolve', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool, revision, arguments: parameters }),
+      });
+      const result = await response.json();
+      if (!response.ok) return reply({ error: typeof result.detail === 'string' ? result.detail : '查询配置或参数无效' });
+      action = result;
+    }
+    reply(await chrome.runtime.sendMessage({ type: message.type, action }));
+  } catch {
+    reply({ error: '无法验证查询或连接浏览器数据扩展' });
+  }
+});

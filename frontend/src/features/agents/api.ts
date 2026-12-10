@@ -47,7 +47,7 @@ export type LocalConnector = {
   id: string
   name: string
   description: string
-  protocol: 'browser' | 'mcp'
+  protocol: 'browser' | 'browser-data' | 'mcp'
   tools: string[]
 }
 export type Capabilities = Record<'tools' | 'skills' | 'mcp' | 'knowledge_bases', string[]>

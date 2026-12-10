@@ -21,6 +21,7 @@ export type BrowserResult = {
   tabs?: BrowserTab[]
   page?: BrowserTab & { text: string; viewport: { width: number; height: number } }
   copied?: string
+  data?: string
 }
 export type BrowserJob = { id: string; turn_id: string; client_id: string; command: { action: string } }
 
@@ -41,15 +42,15 @@ export const browserApi = {
   release: (signal?: AbortSignal) => request('', signal) as Promise<BrowserRelease>,
   publish: (upload_id: string, version: string, description: string) =>
     request('/releases', undefined, { upload_id, version, description }) as Promise<BrowserRelease>,
-  claim: (client_id: string, signal?: AbortSignal, other_client_ids?: string[], scope?: string) =>
+  claim: (client_id: string, signal?: AbortSignal, other_client_ids?: string[], scope?: string, data_only?: boolean) =>
     request('/jobs/claim?wait_seconds=' + (other_client_ids ? 12 : 18), signal, {
-      client_id, other_client_ids, scope: scope ? JSON.parse(scope) : undefined,
+      client_id, other_client_ids, scope: scope ? JSON.parse(scope) : undefined, data_only,
     }) as Promise<BrowserJob | null>,
   finish: (job: string, client_id: string, result: BrowserResult, signal?: AbortSignal) =>
     request('/jobs/' + encodeURIComponent(job) + '/finish', signal, { client_id, result }),
 }
 
-export async function extensionRequest<T>(type: 'status' | 'execute', action?: object): Promise<T> {
+export async function extensionRequest<T>(type: 'status' | 'execute', action?: object, dataConnector = false): Promise<T> {
   const id = createRequestId()
   return new Promise((resolve, reject) => {
     const origin = location.origin
@@ -59,7 +60,8 @@ export async function extensionRequest<T>(type: 'status' | 'execute', action?: o
     }
     function receive(event: MessageEvent) {
       if (event.source !== window || event.origin !== origin ||
-          event.data?.source !== 'team-agent-extension' || event.data.id !== id) return
+          event.data?.source !== (dataConnector ? 'team-agent-data-extension' : 'team-agent-extension') ||
+          event.data.id !== id) return
       finish()
       if (!event.data.result) reject(new Error('浏览器扩展未响应'))
       else resolve(event.data.result as T)
@@ -69,6 +71,6 @@ export async function extensionRequest<T>(type: 'status' | 'execute', action?: o
       reject(new Error('浏览器扩展未连接或响应超时'))
     }, type === 'status' ? 850 : 17_000)
     window.addEventListener('message', receive)
-    window.postMessage({ source: 'team-agent-web', id, type, action }, origin)
+    window.postMessage({ source: dataConnector ? 'team-agent-data-web' : 'team-agent-web', id, type, action }, origin)
   })
 }

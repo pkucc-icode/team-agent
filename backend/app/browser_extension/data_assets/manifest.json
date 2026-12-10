@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "智能工作台浏览器数据连接器",
+  "version": "1.0.1",
+  "minimum_chrome_version": "109",
+  "description": "通过已登记的只读查询读取授权业务站点的数据。",
+  "permissions": ["activeTab"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "在业务站点点击以授权数据查询" }
+}
