@@ -10,10 +10,10 @@ import { publishBrowserDataQuery, type BrowserDataPublication } from './data-api
 const fields = [
   { name: 'name', label: '查询名称', maxLength: 100, required: true },
   { name: 'description', label: 'Agent 工具说明', maxLength: 300, required: true },
-  { name: 'url', label: 'HTTPS 查询接口', type: 'url', maxLength: 2048, required: true },
+  { name: 'url', label: 'HTTP 或 HTTPS 查询地址', type: 'url', maxLength: 2048, required: true },
   { name: 'parameters', label: '查询参数（逗号分隔）', placeholder: 'keyword,page' },
-  { name: 'rows', label: '记录路径（点分隔，根节点可留空）', placeholder: 'data.records' },
-  { name: 'fields', label: '返回字段（逗号分隔）', placeholder: 'name,status', required: true },
+  { name: 'rows', label: 'JSON 记录路径（选填，点分隔）', placeholder: 'data.records' },
+  { name: 'fields', label: 'JSON 返回字段（选填，逗号分隔）', placeholder: 'name,status' },
 ]
 
 type TestedQuery = { publication: BrowserDataPublication; data: string }

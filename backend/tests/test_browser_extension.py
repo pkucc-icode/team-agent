@@ -45,9 +45,10 @@ def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path)
             with ZipFile(BytesIO(response.content)) as archive:
                 manifest = json.loads(archive.read("manifest.json"))
                 assert manifest["minimum_chrome_version"] == "109"
-                assert manifest["optional_host_permissions"] == ["https://*/*"]
+                assert manifest["optional_host_permissions"] == ["http://*/*", "https://*/*"]
                 assert "host_permissions" not in manifest
                 assert "storage" in manifest["permissions"]
+                assert "scripting" not in manifest["permissions"]
                 assert json.loads(archive.read("policy.json")) == {"workbench": "http://192.168.31.14:5173"}
 
             assert api.get(base).json()["items"] == []

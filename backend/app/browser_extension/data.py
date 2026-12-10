@@ -186,6 +186,7 @@ def download_data_extension(request: Request, origin: HttpUrl, principal: Princi
     workbench = str(origin).rstrip("/")
     manifest = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
     manifest["content_scripts"] = [{"matches": [chrome_pattern(origin)], "js": ["bridge.js"]}]
+    manifest["permissions"].remove("scripting")
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         for name in ("background.js", "bridge.js"):

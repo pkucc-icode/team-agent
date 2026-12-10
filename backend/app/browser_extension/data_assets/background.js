@@ -2,23 +2,66 @@ let policy;
 const sitePattern = (url) => `${url.protocol}//${url.hostname}/*`;
 const own = (value, key) => value != null && Object.hasOwn(value, key) ? value[key] : undefined;
 const responseLimit = 256 * 1024;
-const installMessage = '扩展缺少有效的查询配置，请从工作台「连接器」下载 ZIP，完整解压后重新加载。';
+const resultLimit = 7500;
+const webProtocols = ['http:', 'https:'];
+const sourceExtension = !chrome.runtime.getManifest().content_scripts?.length;
+const bridgeId = 'browser-data-workbench';
+const bindMessage = '请登录工作台，右键点击扩展图标，选择「连接当前页为工作台」。';
+const installMessage = '扩展缺少工作台地址，请从工作台「连接器」下载 ZIP，完整解压后重新加载。';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'configure-query', title: '配置数据查询', contexts: ['action'] });
+  if (sourceExtension) {
+    chrome.contextMenus.create({ id: 'bind-workbench', title: '连接当前页为工作台', contexts: ['action'] });
+  }
 });
 
-chrome.contextMenus.onClicked.addListener(async ({ menuItemId }) => {
+chrome.contextMenus.onClicked.addListener(async ({ menuItemId }, tab) => {
+  if (menuItemId === 'bind-workbench' && sourceExtension) {
+    if (!tab?.id || !tab.url || tab.incognito) return;
+    try {
+      const url = new URL(tab.url);
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error(bindMessage);
+      const matches = [sitePattern(url)];
+      if (!await chrome.permissions.request({ origins: matches })) throw new Error('未授权访问当前工作台。');
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: async () => {
+          const response = await fetch('/api/v1/connectors/browser-data', { credentials: 'same-origin' });
+          if (!response.ok) return false;
+          const catalog = await response.json();
+          return /^[a-f0-9]{64}$/.test(catalog.scope) && Array.isArray(catalog.items);
+        },
+      });
+      if (!result) throw new Error('请先登录支持数据连接器的工作台，再绑定当前页。');
+      const registration = { id: bridgeId, matches, js: ['bridge.js'] };
+      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [bridgeId] });
+      if (existing.length) await chrome.scripting.updateContentScripts([registration]);
+      else await chrome.scripting.registerContentScripts([registration]);
+      await chrome.storage.local.set({ workbench: url.origin });
+      await chrome.action.setTitle({ tabId: tab.id, title: '工作台已连接' });
+      await chrome.tabs.reload(tab.id);
+    } catch (error) {
+      await chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
+      await chrome.action.setTitle({ tabId: tab.id, title: error.message });
+    }
+    return;
+  }
   if (menuItemId !== 'configure-query') return;
   try {
     const config = await loadPolicy();
     await chrome.tabs.create({ url: config.workbench + '/#connectors' });
-  } catch {
-    await chrome.action.setTitle({ title: installMessage });
+  } catch (error) {
+    await chrome.action.setTitle({ title: error.message });
   }
 });
 
 async function loadPolicy() {
+  if (sourceExtension) {
+    const { workbench } = await chrome.storage.local.get('workbench');
+    if (!workbench) throw new Error(bindMessage);
+    return { workbench };
+  }
   if (policy) return policy;
   try {
     const response = await fetch(chrome.runtime.getURL('policy.json'));
@@ -34,23 +77,24 @@ async function loadPolicy() {
 
 chrome.action.onClicked.addListener((tab) => {
   if (!tab.url || tab.incognito) return;
-  if (!chrome.runtime.getManifest().content_scripts?.length) {
-    void chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-    void chrome.action.setTitle({ tabId: tab.id, title: installMessage });
-    return;
-  }
   const url = new URL(tab.url);
-  if (url.protocol !== 'https:') return;
+  if (!webProtocols.includes(url.protocol)) return;
   chrome.permissions.request({ origins: [sitePattern(url)] }).then(
     (allowed) => chrome.action.setBadgeText({ tabId: tab.id, text: allowed ? 'OK' : '' }),
     () => chrome.action.setBadgeText({ tabId: tab.id, text: '!' }),
   );
 });
 
-async function readJson(response) {
+async function readText(response) {
   const reader = response.body?.getReader();
   if (!reader) throw new Error('接口未返回数据');
-  const decoder = new TextDecoder();
+  const charset = /charset\s*=\s*["']?([^\s;"']+)/i.exec(response.headers.get('content-type') ?? '');
+  let decoder;
+  try {
+    decoder = new TextDecoder(charset?.[1]);
+  } catch {
+    decoder = new TextDecoder();
+  }
   let size = 0;
   let text = '';
   try {
@@ -61,10 +105,43 @@ async function readJson(response) {
       if (size > responseLimit) throw new Error('接口响应超过大小限制');
       text += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(text + decoder.decode());
+    return text + decoder.decode();
   } finally {
     await reader.cancel().catch(() => {});
   }
+}
+
+function textResult(format, text) {
+  let content = text.slice(0, resultLimit);
+  while (true) {
+    const result = JSON.stringify({ format, content, truncated: content.length < text.length });
+    if (result.length <= resultLimit) return { data: result };
+    content = content.slice(0, Math.floor(content.length * 0.8));
+  }
+}
+
+function jsonResult(value, tool) {
+  for (const key of tool.rows) value = own(value, key);
+  if (value === undefined) throw new Error('返回数据与配置的记录路径不匹配');
+  if (!tool.fields.length) {
+    const truncated = Array.isArray(value) && value.length > 50;
+    const data = JSON.stringify({ value: truncated ? value.slice(0, 50) : value, truncated });
+    return data.length <= resultLimit ? { data } : textResult('json-preview', JSON.stringify(value));
+  }
+  const rows = Array.isArray(value) ? value : [value];
+  const result = [];
+  for (const row of rows.slice(0, 50)) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const fields = Object.create(null);
+    for (const key of tool.fields) {
+      const field = own(row, key);
+      if (typeof field === 'string') fields[key] = field.slice(0, 500);
+      else if (field === null || typeof field === 'number' || typeof field === 'boolean') fields[key] = field;
+    }
+    if (JSON.stringify({ rows: [...result, fields], truncated: true }).length > resultLimit) break;
+    result.push(fields);
+  }
+  return { data: JSON.stringify({ rows: result, truncated: result.length < rows.length }) };
 }
 
 async function execute(config, tool, parameters) {
@@ -91,26 +168,14 @@ async function execute(config, tool, parameters) {
       throw new Error('业务系统拒绝查询或发生跳转，请检查登录和访问权限');
     }
     if (!response.ok) throw new Error(`业务接口请求失败（${response.status}）`);
-    if (!/^application\/(?:json|[\w.+-]+\+json)\b/i.test(response.headers.get('content-type') ?? '')) {
-      throw new Error('业务系统未返回 JSON，请检查登录状态和接口地址');
+    const contentType = (response.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
+    if (contentType === 'application/json' || contentType.endsWith('+json')) {
+      return jsonResult(JSON.parse(await readText(response)), tool);
     }
-    let rows = await readJson(response);
-    for (const key of tool.rows) rows = own(rows, key);
-    if (rows && typeof rows === 'object' && !Array.isArray(rows)) rows = [rows];
-    if (!Array.isArray(rows)) throw new Error('返回数据与配置的记录路径不匹配');
-    const result = [];
-    for (const row of rows.slice(0, 50)) {
-      if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
-      const fields = Object.create(null);
-      for (const key of tool.fields) {
-        const value = own(row, key);
-        if (typeof value === 'string') fields[key] = value.slice(0, 500);
-        else if (value === null || typeof value === 'number' || typeof value === 'boolean') fields[key] = value;
-      }
-      if (JSON.stringify([...result, fields]).length > 7500) break;
-      result.push(fields);
+    if (['text/html', 'application/xhtml+xml'].includes(contentType)) {
+      return textResult('html', await readText(response));
     }
-    return { data: JSON.stringify({ rows: result, truncated: result.length < rows.length }) };
+    throw new Error('接口响应类型不受支持，请使用返回 JSON 或 HTML 的地址');
   } catch (error) {
     if (controller.signal.aborted) throw new Error('业务接口查询超时');
     if (error instanceof SyntaxError) throw new Error('业务接口返回了无效 JSON');
@@ -140,13 +205,13 @@ async function configure(config, action) {
   const tool = action?.policy;
   if (!tool || typeof tool.url !== 'string' || tool.url.length > 2048) throw new Error('请输入有效的接口地址');
   const url = new URL(tool.url);
-  if (url.protocol !== 'https:' || url.pathname === '/' || url.username || url.password || url.search || url.hash) {
-    throw new Error('请输入不含查询参数或凭据的固定 HTTPS 接口地址');
+  if (!webProtocols.includes(url.protocol)) throw new Error('接口地址必须使用 HTTP 或 HTTPS');
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error('接口地址不能包含账号、密码、查询参数或片段');
   }
   validateFields(tool.parameters, 12);
   validateFields(tool.rows, 8);
   validateFields(tool.fields, 24);
-  if (!tool.fields.length) throw new Error('至少填写一个返回字段');
   if (new Set(tool.parameters).size !== tool.parameters.length || new Set(tool.fields).size !== tool.fields.length) {
     throw new Error('查询参数和返回字段不能重复');
   }
