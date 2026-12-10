@@ -7,15 +7,31 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extensionRequest, type BrowserResult } from './api'
 import { browserDataDownloadUrl, unpublishBrowserDataQuery, useBrowserDataCatalog, useBrowserDataStatus,
-  type BrowserDataConnector } from './data-api'
+  type BrowserDataConnector, type BrowserDataPolicy } from './data-api'
 import { DataQueryEditor } from './data-query-editor'
 
-function QueryPreview({ connector, connected, onUnpublished }: {
+function QueryPreview({ connector, connected, onUnpublished, onEdit }: {
   connector: BrowserDataConnector; connected: boolean; onUnpublished: () => void
+  onEdit: (policy: BrowserDataPolicy) => void
 }) {
   const id = useId()
   const [result, setResult] = useState<BrowserResult>()
   const [pending, setPending] = useState(false)
+
+  async function edit() {
+    setPending(true)
+    try {
+      const response = await extensionRequest<BrowserResult & { policy?: BrowserDataPolicy }>('inspect', {
+        tool: connector.tool, revision: connector.revision, arguments: {},
+      }, true)
+      if (!response.policy) throw new Error(response.error || '无法读取当前浏览器里的查询配置')
+      onEdit(response.policy)
+    } catch (error) {
+      setResult({ error: error instanceof Error ? error.message : '无法读取查询配置' })
+    } finally {
+      setPending(false)
+    }
+  }
 
   async function unpublish() {
     setPending(true)
@@ -66,6 +82,7 @@ function QueryPreview({ connector, connected, onUnpublished }: {
       ))}
       <div className='flex flex-wrap gap-2'>
         <Button size='sm' variant='outline' disabled={!connected || pending}>测试查询</Button>
+        <Button size='sm' type='button' variant='outline' disabled={!connected || pending} onClick={() => void edit()}>编辑</Button>
         <Button size='sm' type='button' variant='ghost' disabled={pending} onClick={() => void unpublish()}>撤下查询</Button>
       </div>
       {result?.error && <p role='alert' className='text-sm text-destructive'>{result.error}</p>}
@@ -74,11 +91,11 @@ function QueryPreview({ connector, connected, onUnpublished }: {
   )
 }
 
-export function BrowserDataCard() {
+export function BrowserDataCard({ manage = false }: { manage?: boolean }) {
   const client = useQueryClient()
   const catalog = useBrowserDataCatalog()
   const status = useBrowserDataStatus()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<boolean | { connector: BrowserDataConnector; policy: BrowserDataPolicy }>(false)
   const connected = status.data?.browserLocalQueries === true
   function refreshQueries() {
     void catalog.refetch()
@@ -96,18 +113,23 @@ export function BrowserDataCard() {
         {catalog.isError && <p role='alert' className='text-sm text-destructive'>无法加载浏览器数据查询。</p>}
         {status.data?.error && <p role='alert' className='text-sm text-destructive'>{status.data.error}</p>}
         {status.data?.version && !connected && <p className='text-sm text-muted-foreground'>请下载新版扩展并重新加载。</p>}
-        {catalog.data?.length === 0 && <p className='text-sm text-muted-foreground'>当前账号还没有发布业务查询。</p>}
+        {manage && catalog.data?.length === 0 && <p className='text-sm text-muted-foreground'>当前账号还没有发布业务查询。</p>}
         <div className='flex flex-wrap gap-2'>
           <Button asChild size='sm' variant='outline'><a href={browserDataDownloadUrl()}>下载数据扩展</a></Button>
-          <Button size='sm' disabled={!connected || editing} onClick={() => setEditing(true)}>配置查询</Button>
+          {manage ? (
+            <Button size='sm' disabled={!connected || Boolean(editing)} onClick={() => setEditing(true)}>配置查询</Button>
+          ) : (
+            <Button asChild size='sm'><a href='#browser-data-settings' target='_blank' rel='noopener'>管理查询</a></Button>
+          )}
         </div>
-        {editing && connected && <DataQueryEditor onCancel={() => setEditing(false)} onPublished={() => {
+        {editing && connected && <DataQueryEditor key={typeof editing === 'object' ? editing.connector.id : 'new'}
+          existing={typeof editing === 'object' ? editing : undefined} onCancel={() => setEditing(false)} onPublished={() => {
           setEditing(false)
           refreshQueries()
         }} />}
-        {catalog.data?.map((connector) => (
+        {manage && !editing && catalog.data?.map((connector) => (
           <QueryPreview key={connector.revision + connector.id} connector={connector} connected={connected}
-            onUnpublished={refreshQueries} />
+            onUnpublished={refreshQueries} onEdit={(policy) => setEditing({ connector, policy })} />
         ))}
       </CardContent>
     </Card>

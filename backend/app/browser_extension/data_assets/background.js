@@ -5,56 +5,8 @@ const responseLimit = 256 * 1024;
 const resultLimit = 7500;
 const webProtocols = ['http:', 'https:'];
 const sourceExtension = !chrome.runtime.getManifest().content_scripts?.length;
-const bridgeId = 'browser-data-workbench';
-const bindMessage = '请登录工作台，右键点击扩展图标，选择「连接当前页为工作台」。';
+const bindMessage = '首次使用请在已登录的工作台打开扩展菜单，选择「选项」。';
 const installMessage = '扩展缺少工作台地址，请从工作台「连接器」下载 ZIP，完整解压后重新加载。';
-
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'configure-query', title: '配置数据查询', contexts: ['action'] });
-  if (sourceExtension) {
-    chrome.contextMenus.create({ id: 'bind-workbench', title: '连接当前页为工作台', contexts: ['action'] });
-  }
-});
-
-chrome.contextMenus.onClicked.addListener(async ({ menuItemId }, tab) => {
-  if (menuItemId === 'bind-workbench' && sourceExtension) {
-    if (!tab?.id || !tab.url || tab.incognito) return;
-    try {
-      const url = new URL(tab.url);
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error(bindMessage);
-      const matches = [sitePattern(url)];
-      if (!await chrome.permissions.request({ origins: matches })) throw new Error('未授权访问当前工作台。');
-      const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: async () => {
-          const response = await fetch('/api/v1/connectors/browser-data', { credentials: 'same-origin' });
-          if (!response.ok) return false;
-          const catalog = await response.json();
-          return /^[a-f0-9]{64}$/.test(catalog.scope) && Array.isArray(catalog.items);
-        },
-      });
-      if (!result) throw new Error('请先登录支持数据连接器的工作台，再绑定当前页。');
-      const registration = { id: bridgeId, matches, js: ['bridge.js'] };
-      const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [bridgeId] });
-      if (existing.length) await chrome.scripting.updateContentScripts([registration]);
-      else await chrome.scripting.registerContentScripts([registration]);
-      await chrome.storage.local.set({ workbench: url.origin });
-      await chrome.action.setTitle({ tabId: tab.id, title: '工作台已连接' });
-      await chrome.tabs.reload(tab.id);
-    } catch (error) {
-      await chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
-      await chrome.action.setTitle({ tabId: tab.id, title: error.message });
-    }
-    return;
-  }
-  if (menuItemId !== 'configure-query') return;
-  try {
-    const config = await loadPolicy();
-    await chrome.tabs.create({ url: config.workbench + '/#connectors' });
-  } catch (error) {
-    await chrome.action.setTitle({ title: error.message });
-  }
-});
 
 async function loadPolicy() {
   if (sourceExtension) {
@@ -74,16 +26,6 @@ async function loadPolicy() {
     throw new Error(installMessage);
   }
 }
-
-chrome.action.onClicked.addListener((tab) => {
-  if (!tab.url || tab.incognito) return;
-  const url = new URL(tab.url);
-  if (!webProtocols.includes(url.protocol)) return;
-  chrome.permissions.request({ origins: [sitePattern(url)] }).then(
-    (allowed) => chrome.action.setBadgeText({ tabId: tab.id, text: allowed ? 'OK' : '' }),
-    () => chrome.action.setBadgeText({ tabId: tab.id, text: '!' }),
-  );
-});
 
 async function readText(response) {
   const reader = response.body?.getReader();
@@ -157,7 +99,7 @@ async function execute(config, tool, parameters) {
     url.searchParams.set(name, value);
   }
   if (!await chrome.permissions.contains({ origins: [sitePattern(url)] })) {
-    throw new Error('请打开业务系统并点击浏览器数据连接器图标授权');
+    throw new Error('请在扩展菜单选择「允许访问所有网站」，或在目标业务页选择「允许访问当前网站」');
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
@@ -230,10 +172,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     }
     if (message.type === 'status') return { version: chrome.runtime.getManifest().version, browserLocalQueries: true };
     if (message.type === 'configure') return configure(config, message.action);
-    if (message.type === 'execute') {
+    if (message.type === 'execute' || message.type === 'inspect') {
       const key = storageKey(message.action?.scope, message.action?.revision);
       const tool = (await chrome.storage.local.get(key))[key];
       if (!tool) throw new Error('当前浏览器没有此查询配置，请使用发布查询时的浏览器');
+      if (message.type === 'inspect') return { policy: tool };
       return execute(config, tool, message.action.arguments);
     }
     throw new Error('未知的数据连接器请求');

@@ -9,6 +9,7 @@ export type BrowserDataConnector = {
   description: string
   parameters: string[]
   tool: string
+  tool_id: string
   revision: string
 }
 
@@ -16,7 +17,10 @@ export type BrowserDataPublication = Pick<BrowserDataConnector, 'name' | 'descri
   id: string
   tool: string
   scope: string
+  expected_revision?: string
 }
+
+export type BrowserDataPolicy = { url: string; parameters: string[]; rows: string[]; fields: string[] }
 
 export async function publishBrowserDataQuery(query: BrowserDataPublication) {
   const response = await fetch(base + '/publish', {

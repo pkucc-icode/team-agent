@@ -49,6 +49,8 @@ def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path)
                 assert "host_permissions" not in manifest
                 assert "storage" in manifest["permissions"]
                 assert "scripting" not in manifest["permissions"]
+                assert manifest["action"]["default_popup"] == "popup.html"
+                assert {"popup.html", "popup.js"} <= set(archive.namelist())
                 assert json.loads(archive.read("policy.json")) == {"workbench": "http://192.168.31.14:5173"}
 
             assert api.get(base).json()["items"] == []
@@ -69,6 +71,11 @@ def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path)
             }
             assert api.delete(base + "/assets", headers=outsider).status_code == 204
             assert api.post(base + "/resolve", json=query).status_code == 200
+            updated = {**publication, "revision": "b" * 64, "expected_revision": connector.revision}
+            assert api.post(base + "/publish", json={**updated, "expected_revision": "c" * 64}).status_code == 409
+            assert api.post(base + "/publish", json=updated).status_code == 200
+            assert api.post(base + "/resolve", json=query).status_code == 404
+            assert api.post(base + "/resolve", json={**query, "revision": updated["revision"]}).status_code == 200
             assert api.delete(base + "/assets").status_code == 204
             assert api.post(base + "/resolve", json=query).status_code == 404
     finally:

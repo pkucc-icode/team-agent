@@ -111,11 +111,13 @@ def configured_data_connectors(request, principal):
 def list_data_connectors(request: Request, principal: Principal = reader):
     items = configured_data_connectors(request, principal)
     return {"scope": account_scope(principal), "items": [{**item.card(), "parameters": item.parameters, "tool": item.tool_name,
+                       "tool_id": item.tool,
                        "revision": item.revision} for item in items]}
 
 
 class ConnectorPublication(DataConnector):
     scope: str = Field(pattern=r"^[a-f0-9]{64}$")
+    expected_revision: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 @router.post("/publish")
@@ -123,15 +125,19 @@ def publish_data_connector(request: Request, payload: ConnectorPublication, prin
     if payload.scope != account_scope(principal):
         raise HTTPException(403, "当前登录账号已变更，请重新测试查询")
     db = database(request)
-    metadata = payload.model_dump(mode="json", exclude={"scope"})
+    metadata = payload.model_dump(mode="json", exclude={"scope", "expected_revision"})
     try:
         with db.session() as session, session.begin():
             key = (principal.tenant_id, principal.user_id, payload.id)
-            record = session.get(PublishedDataConnector, key)
+            record = session.get(PublishedDataConnector, key, with_for_update=True)
             if record is not None:
                 if record.metadata_json != metadata:
-                    raise HTTPException(409, "已有同名标识的查询，请使用其他标识")
+                    if payload.expected_revision != record.metadata_json["revision"]:
+                        raise HTTPException(409, "查询配置已变更，请刷新后重新编辑")
+                    record.metadata_json = metadata
             else:
+                if payload.expected_revision:
+                    raise HTTPException(409, "查询已撤下，请刷新后重试")
                 session.add(PublishedDataConnector(
                     tenant_id=key[0], user_id=key[1], id=key[2], metadata_json=metadata,
                 ))
@@ -189,7 +195,7 @@ def download_data_extension(request: Request, origin: HttpUrl, principal: Princi
     manifest["permissions"].remove("scripting")
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name in ("background.js", "bridge.js"):
+        for name in ("background.js", "bridge.js", "popup.html", "popup.js"):
             archive.write(ASSETS / name, name)
         archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
         archive.writestr("policy.json", json.dumps({"workbench": workbench}))

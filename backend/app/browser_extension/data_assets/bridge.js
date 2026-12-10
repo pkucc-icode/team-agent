@@ -1,14 +1,19 @@
-window.addEventListener('message', async (event) => {
+if (!globalThis.teamAgentDataBridge) {
+  globalThis.teamAgentDataBridge = true;
+  window.addEventListener('message', receiveBrowserDataRequest);
+}
+
+async function receiveBrowserDataRequest(event) {
   const message = event.data;
   if (event.source !== window || event.origin !== location.origin ||
       message?.source !== 'team-agent-data-web' || typeof message.id !== 'string' ||
-      !['status', 'execute', 'configure'].includes(message.type)) return;
+      !['status', 'execute', 'configure', 'inspect'].includes(message.type)) return;
   function reply(result) {
     window.postMessage({ source: 'team-agent-data-extension', id: message.id, result }, location.origin);
   }
   try {
     let action;
-    if (message.type === 'execute') {
+    if (message.type === 'execute' || message.type === 'inspect') {
       const { tool, revision, arguments: parameters } = message.action ?? {};
       const response = await fetch('/api/v1/connectors/browser-data/resolve', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
@@ -28,4 +33,4 @@ window.addEventListener('message', async (event) => {
   } catch {
     reply({ error: '无法验证查询或连接浏览器数据扩展' });
   }
-});
+}
