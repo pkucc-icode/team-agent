@@ -2,7 +2,7 @@ window.addEventListener('message', async (event) => {
   const message = event.data;
   if (event.source !== window || event.origin !== location.origin ||
       message?.source !== 'team-agent-data-web' || typeof message.id !== 'string' ||
-      !['status', 'execute'].includes(message.type)) return;
+      !['status', 'execute', 'configure'].includes(message.type)) return;
   function reply(result) {
     window.postMessage({ source: 'team-agent-data-extension', id: message.id, result }, location.origin);
   }
@@ -17,6 +17,12 @@ window.addEventListener('message', async (event) => {
       const result = await response.json();
       if (!response.ok) return reply({ error: typeof result.detail === 'string' ? result.detail : '查询配置或参数无效' });
       action = result;
+    }
+    if (message.type === 'configure') {
+      const response = await fetch('/api/v1/connectors/browser-data', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) return reply({ error: '请先登录工作台' });
+      const { scope } = await response.json();
+      action = { ...message.action, scope };
     }
     reply(await chrome.runtime.sendMessage({ type: message.type, action }));
   } catch {

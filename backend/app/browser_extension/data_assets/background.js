@@ -4,14 +4,27 @@ const own = (value, key) => value != null && Object.hasOwn(value, key) ? value[k
 const responseLimit = 256 * 1024;
 const installMessage = '扩展缺少有效的查询配置，请从工作台「连接器」下载 ZIP，完整解压后重新加载。';
 
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: 'configure-query', title: '配置数据查询', contexts: ['action'] });
+});
+
+chrome.contextMenus.onClicked.addListener(async ({ menuItemId }) => {
+  if (menuItemId !== 'configure-query') return;
+  try {
+    const config = await loadPolicy();
+    await chrome.tabs.create({ url: config.workbench + '/#connectors' });
+  } catch {
+    await chrome.action.setTitle({ title: installMessage });
+  }
+});
+
 async function loadPolicy() {
   if (policy) return policy;
   try {
     const response = await fetch(chrome.runtime.getURL('policy.json'));
     if (!response.ok) throw new Error();
     const config = await response.json();
-    if (!config || typeof config.workbench !== 'string' || !config.tools ||
-        typeof config.tools !== 'object' || Array.isArray(config.tools)) throw new Error();
+    if (!config || typeof config.workbench !== 'string') throw new Error();
     policy = config;
     return policy;
   } catch {
@@ -54,12 +67,9 @@ async function readJson(response) {
   }
 }
 
-async function execute(config, action) {
-  const tool = own(config.tools, action?.tool);
-  if (!tool || tool.revision !== action.revision) throw new Error('查询配置已更新，请重新下载并加载扩展');
+async function execute(config, tool, parameters) {
   const url = new URL(tool.url);
   if (url.origin === config.workbench) throw new Error('查询地址不能指向工作台');
-  const parameters = action.arguments;
   if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
     throw new Error('查询参数格式不正确');
   }
@@ -111,14 +121,56 @@ async function execute(config, action) {
   }
 }
 
+const identifier = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
+const digest = /^[a-f0-9]{64}$/;
+
+function storageKey(scope, revision) {
+  if (!digest.test(scope) || !digest.test(revision)) throw new Error('查询配置或登录状态无效');
+  return `query:${scope}:${revision}`;
+}
+
+function validateFields(fields, maximum) {
+  if (!Array.isArray(fields) || fields.length > maximum ||
+      fields.some((field) => typeof field !== 'string' || !identifier.test(field))) {
+    throw new Error('参数、记录路径或返回字段格式无效');
+  }
+}
+
+async function configure(config, action) {
+  const tool = action?.policy;
+  if (!tool || typeof tool.url !== 'string' || tool.url.length > 2048) throw new Error('请输入有效的接口地址');
+  const url = new URL(tool.url);
+  if (url.protocol !== 'https:' || url.pathname === '/' || url.username || url.password || url.search || url.hash) {
+    throw new Error('请输入不含查询参数或凭据的固定 HTTPS 接口地址');
+  }
+  validateFields(tool.parameters, 12);
+  validateFields(tool.rows, 8);
+  validateFields(tool.fields, 24);
+  if (!tool.fields.length) throw new Error('至少填写一个返回字段');
+  if (new Set(tool.parameters).size !== tool.parameters.length || new Set(tool.fields).size !== tool.fields.length) {
+    throw new Error('查询参数和返回字段不能重复');
+  }
+  const revision = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const key = storageKey(action.scope, revision);
+  const result = await execute(config, tool, action.arguments);
+  await chrome.storage.local.set({ [key]: { url: url.href, parameters: tool.parameters, rows: tool.rows, fields: tool.fields } });
+  return { ...result, revision, scope: action.scope };
+}
+
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   async function handle() {
     const config = await loadPolicy();
     if (!sender.tab || sender.tab.incognito || sender.frameId !== 0 || sender.origin !== config.workbench) {
       throw new Error('请从已配置的工作台打开数据连接器');
     }
-    if (message.type === 'status') return { version: chrome.runtime.getManifest().version };
-    if (message.type === 'execute') return execute(config, message.action);
+    if (message.type === 'status') return { version: chrome.runtime.getManifest().version, browserLocalQueries: true };
+    if (message.type === 'configure') return configure(config, message.action);
+    if (message.type === 'execute') {
+      const key = storageKey(message.action?.scope, message.action?.revision);
+      const tool = (await chrome.storage.local.get(key))[key];
+      if (!tool) throw new Error('当前浏览器没有此查询配置，请使用发布查询时的浏览器');
+      return execute(config, tool, message.action.arguments);
+    }
     throw new Error('未知的数据连接器请求');
   }
   handle().then(reply, (error) => reply({ error: error.message }));

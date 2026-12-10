@@ -112,7 +112,7 @@ def test_agent_uses_only_enabled_connector_and_rechecks_binding_before_call(tmp_
     import httpx
     from app import chat
     from app.agents_domain.models import AgentRecord
-    from app.browser_extension.data import DataConnector
+    from app.browser_extension.data import DataConnector, PublishedDataConnector
     from app.identity import Principal
 
     app, _, engine = make_client(tmp_path)
@@ -125,9 +125,10 @@ def test_agent_uses_only_enabled_connector_and_rechecks_binding_before_call(tmp_
     )
     if browser_data:
         connector = DataConnector(id="catalog", name="资料目录", description="查目录",
-                                  url="https://catalog.example/api/items", tool="read_item",
-                                  parameters=("key",), fields=("name",), tenants=("tenant-a",))
-        app.state.config = Settings(browser_data_connectors=(connector,))
+                                  tool="read_item", parameters=("key",), revision="a" * 64)
+        with app.state.db.session() as session, session.begin():
+            session.add(PublishedDataConnector(tenant_id="tenant-a", user_id="owner", id=connector.id,
+                                               metadata_json=connector.model_dump(mode="json")))
     else:
         app.state.config = Settings(local_mcp_connectors=(connector,))
     monkeypatch.setattr(chat, "principal_for_digest", lambda db, digest: Principal(

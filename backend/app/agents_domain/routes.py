@@ -157,7 +157,7 @@ def _bound_model(session, tenant_id, model):
 @router.get("/local-connectors")
 def agent_local_connectors(request: Request, principal: Reader):
     connectors = (*configured_connectors(request, principal.tenant_id),
-                  *configured_data_connectors(request, principal.tenant_id))
+                  *configured_data_connectors(request, principal))
     return {"items": connector_catalog(connectors)}
 
 

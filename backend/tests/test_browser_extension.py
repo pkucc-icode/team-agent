@@ -23,8 +23,6 @@ def test_builtin_extension_is_a_chrome_109_package():
 
 
 def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path):
-    from types import SimpleNamespace
-
     from fastapi.testclient import TestClient
 
     from app.browser_extension.data import DataConnector, router
@@ -33,38 +31,45 @@ def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path)
     app, _, engine = make_client(tmp_path)
     app.include_router(router, prefix="/api/v1")
     connector = DataConnector(id="assets", name="Assets", description="Search assets",
-                              tool="search", url="https://assets.example.test/api/assets",
-                              parameters=("keyword",), fields=("name",), tenants=("tenant-a",))
-    app.state.config = SimpleNamespace(browser_data_connectors=(connector,))
+                              tool="search", parameters=("keyword",), revision="a" * 64)
     base = "/api/v1/connectors/browser-data"
     query = {"tool": connector.tool_name, "revision": connector.revision, "arguments": {"keyword": "nginx"}}
     outsider = {"x-test-user": "outsider"}
     try:
         with TestClient(app) as api:
-            assert api.get(base, headers=outsider).json() == {"items": []}
+            download = base + "/download?origin=http://192.168.31.14:5173"
+            host = {"host": "192.168.31.14:5173"}
+            assert api.get(download).status_code == 422
+            response = api.get(download, headers=host)
+            assert response.status_code == 200, response.text
+            with ZipFile(BytesIO(response.content)) as archive:
+                manifest = json.loads(archive.read("manifest.json"))
+                assert manifest["minimum_chrome_version"] == "109"
+                assert manifest["optional_host_permissions"] == ["https://*/*"]
+                assert "host_permissions" not in manifest
+                assert "storage" in manifest["permissions"]
+                assert json.loads(archive.read("policy.json")) == {"workbench": "http://192.168.31.14:5173"}
+
+            assert api.get(base).json()["items"] == []
+            scope = api.get(base).json()["scope"]
+            publication = {**connector.model_dump(mode="json"), "scope": scope}
+            assert api.post(base + "/publish", json=publication, headers=outsider).status_code == 403
+            assert api.post(base + "/publish", json={**publication, "url": "https://assets.test/api"}).status_code == 422
+            assert api.post(base + "/publish", json=publication).status_code == 200
+            assert api.get(base, headers=outsider).json()["items"] == []
+            assert api.get(base, headers={"x-test-user": "peer"}).json()["items"] == []
             assert api.post(base + "/resolve", json=query, headers=outsider).status_code == 404
             assert api.post(base + "/resolve", json={**query, "arguments": {"url": "https://other.test"}}).status_code == 422
             assert api.post(base + "/resolve", json={**query, "revision": "0" * 64}).status_code == 404
             command = api.post(base + "/resolve", json=query)
             assert command.status_code == 200, command.text
             assert command.json() == {
-                **query, "action": "data-query", "connector": "local.browser-data.assets",
+                **query, "action": "data-query", "connector": "local.browser-data.assets", "scope": scope,
             }
-            download = base + "/download?origin=https://workbench.example.test:8443"
-            host = {"host": "workbench.example.test:8443"}
-            assert api.get(download).status_code == 422
-            assert api.get(download, headers={**host, **outsider}).status_code == 404
-            response = api.get(download, headers=host)
-            assert response.status_code == 200, response.text
-            with ZipFile(BytesIO(response.content)) as archive:
-                manifest = json.loads(archive.read("manifest.json"))
-                assert manifest["minimum_chrome_version"] == "109"
-                assert manifest["optional_host_permissions"] == ["https://assets.example.test/*"]
-                assert "host_permissions" not in manifest
-                assert manifest["permissions"] == ["activeTab"]
-                policy = json.loads(archive.read("policy.json"))
-                assert policy["workbench"] == "https://workbench.example.test:8443"
-                assert policy["tools"][connector.tool_name]["revision"] == connector.revision
+            assert api.delete(base + "/assets", headers=outsider).status_code == 204
+            assert api.post(base + "/resolve", json=query).status_code == 200
+            assert api.delete(base + "/assets").status_code == 204
+            assert api.post(base + "/resolve", json=query).status_code == 404
     finally:
         engine.dispose()
 

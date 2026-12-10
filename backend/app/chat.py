@@ -808,7 +808,7 @@ def reserve_turn(request, principal, session_id, payload, retry_id=None, *, enqu
         browser_enabled = bool(payload.browser_client_id and browser_connector_enabled(agent.capabilities))
         connector_ids = set(agent.capabilities.get("mcp", ()))
         available_connectors = (*configured_connectors(request, principal.tenant_id),
-                                *configured_data_connectors(request, principal.tenant_id))
+                                *configured_data_connectors(request, principal))
         mcp_connectors = tuple(connector for connector in available_connectors if connector.key in connector_ids)
         automation_zone = request.app.state.config.automation_timezone if AUTOMATION_TOOLSET in toolsets else None
         needs_identity = can_personal_file or automation_zone or office_files or can_write_office or libraries or payload.file_references or payload.personal_file_ids or can_save_file or knowledge_enabled or browser_enabled or mcp_connectors

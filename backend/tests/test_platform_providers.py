@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from app.personal_files.entries import Entry
 from app.agents_domain.models import AgentRecord
 from app.agents_domain.routes import router as agents
+from app.browser_extension.data import PublishedDataConnector
 from app.sharing import Approval
 from app.identity import Principal, get_principal
 from app.identity.models import Role, Tenant, User
@@ -20,6 +21,7 @@ def make_client(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'platform.db'}")
     Entry.__table__.create(engine)
     PlatformRecord.__table__.create(engine)
+    PublishedDataConnector.__table__.create(engine)
     AgentRecord.__table__.create(engine, checkfirst=True)
     Approval.__table__.create(engine, checkfirst=True)
     User.metadata.create_all(engine, tables=[Tenant.__table__, Role.__table__, User.__table__])

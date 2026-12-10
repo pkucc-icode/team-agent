@@ -31,7 +31,7 @@ export function useChatBrowser(scope: string, active: boolean) {
   const dataStatus = useBrowserDataStatus(active)
   const [clientId, setClientId] = useState(() => workspaceClient(scope))
   const connected = status.data?.taskWindows === true
-  const dataConnected = Boolean(dataStatus.data?.version)
+  const dataConnected = dataStatus.data?.browserLocalQueries === true
 
   useEffect(() => {
     if ((!connected && !dataConnected) || !active) return

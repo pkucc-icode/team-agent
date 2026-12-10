@@ -1,16 +1,33 @@
 import { useId, useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extensionRequest, type BrowserResult } from './api'
-import { browserDataDownloadUrl, useBrowserDataCatalog, useBrowserDataStatus, type BrowserDataConnector } from './data-api'
+import { browserDataDownloadUrl, unpublishBrowserDataQuery, useBrowserDataCatalog, useBrowserDataStatus,
+  type BrowserDataConnector } from './data-api'
+import { DataQueryEditor } from './data-query-editor'
 
-function QueryPreview({ connector, connected }: { connector: BrowserDataConnector; connected: boolean }) {
+function QueryPreview({ connector, connected, onUnpublished }: {
+  connector: BrowserDataConnector; connected: boolean; onUnpublished: () => void
+}) {
   const id = useId()
   const [result, setResult] = useState<BrowserResult>()
   const [pending, setPending] = useState(false)
+
+  async function unpublish() {
+    setPending(true)
+    try {
+      await unpublishBrowserDataQuery(connector.id)
+      onUnpublished()
+    } catch (error) {
+      setResult({ error: error instanceof Error ? error.message : '无法撤下查询' })
+    } finally {
+      setPending(false)
+    }
+  }
 
   async function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,9 +64,10 @@ function QueryPreview({ connector, connected }: { connector: BrowserDataConnecto
           <Input id={id + name} name={name} maxLength={300} />
         </div>
       ))}
-      <div><Button size='sm' variant='outline' disabled={!connected || pending}>
-        {pending ? '查询中…' : '测试查询'}
-      </Button></div>
+      <div className='flex flex-wrap gap-2'>
+        <Button size='sm' variant='outline' disabled={!connected || pending}>测试查询</Button>
+        <Button size='sm' type='button' variant='ghost' disabled={pending} onClick={() => void unpublish()}>撤下查询</Button>
+      </div>
       {result?.error && <p role='alert' className='text-sm text-destructive'>{result.error}</p>}
       {result?.data && <pre aria-label='查询结果' className='whitespace-pre-wrap break-all text-sm'>{result.data}</pre>}
     </form>
@@ -57,9 +75,15 @@ function QueryPreview({ connector, connected }: { connector: BrowserDataConnecto
 }
 
 export function BrowserDataCard() {
+  const client = useQueryClient()
   const catalog = useBrowserDataCatalog()
   const status = useBrowserDataStatus()
-  const connected = Boolean(status.data?.version)
+  const [editing, setEditing] = useState(false)
+  const connected = status.data?.browserLocalQueries === true
+  function refreshQueries() {
+    void catalog.refetch()
+    void client.invalidateQueries({ queryKey: ['agent-local-connectors'] })
+  }
 
   return (
     <Card>
@@ -71,18 +95,20 @@ export function BrowserDataCard() {
       <CardContent className='flex flex-col gap-4'>
         {catalog.isError && <p role='alert' className='text-sm text-destructive'>无法加载浏览器数据查询。</p>}
         {status.data?.error && <p role='alert' className='text-sm text-destructive'>{status.data.error}</p>}
-        {catalog.data?.length === 0 && <p className='text-sm text-muted-foreground'>当前租户还没有登记业务查询。</p>}
-        {!!catalog.data?.length && (
-          <>
-            <p className='text-sm text-muted-foreground'>解压并加载扩展，刷新工作台。登录业务站点后，点击浏览器工具栏中的数据连接器图标授权。</p>
-            <div><Button asChild size='sm' variant='outline'>
-              <a href={browserDataDownloadUrl()}>下载数据扩展</a>
-            </Button></div>
-            {catalog.data.map((connector) => (
-              <QueryPreview key={connector.revision + connector.id} connector={connector} connected={connected} />
-            ))}
-          </>
-        )}
+        {status.data?.version && !connected && <p className='text-sm text-muted-foreground'>请下载新版扩展并重新加载。</p>}
+        {catalog.data?.length === 0 && <p className='text-sm text-muted-foreground'>当前账号还没有发布业务查询。</p>}
+        <div className='flex flex-wrap gap-2'>
+          <Button asChild size='sm' variant='outline'><a href={browserDataDownloadUrl()}>下载数据扩展</a></Button>
+          <Button size='sm' disabled={!connected || editing} onClick={() => setEditing(true)}>配置查询</Button>
+        </div>
+        {editing && connected && <DataQueryEditor onCancel={() => setEditing(false)} onPublished={() => {
+          setEditing(false)
+          refreshQueries()
+        }} />}
+        {catalog.data?.map((connector) => (
+          <QueryPreview key={connector.revision + connector.id} connector={connector} connected={connected}
+            onUnpublished={refreshQueries} />
+        ))}
       </CardContent>
     </Card>
   )
