@@ -74,7 +74,8 @@ function ScopedWorkspace(props: WorkspaceProps) {
 
 function Workspace({ scope, session, sessionClient }: WorkspaceProps) {
   const locationRoute = useRoute()
-  const [route, folderId] = locationRoute.startsWith('personal-files/') ? locationRoute.split('/', 2) : [locationRoute]
+  const [route, folderId] = locationRoute.startsWith('personal-files/') ? locationRoute.split('/', 2) :
+    [locationRoute === 'browser-data-settings' ? 'connectors' : locationRoute]
   const queryClient = useQueryClient()
   const modules = useModules()
   const overview = useOverview(scope, route === 'overview')
@@ -84,6 +85,10 @@ function Workspace({ scope, session, sessionClient }: WorkspaceProps) {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [route])
+
+  useEffect(() => {
+    if (locationRoute === 'browser-data-settings') location.replace('#connectors')
+  }, [locationRoute])
 
   const list = modules.data ?? []
   const current = list.find((item) => item.id === route)

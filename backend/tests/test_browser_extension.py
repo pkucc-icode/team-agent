@@ -51,7 +51,9 @@ def test_data_extension_package_and_query_are_scoped_to_current_tenant(tmp_path)
                 assert "scripting" not in manifest["permissions"]
                 assert manifest["action"]["default_popup"] == "popup.html"
                 assert manifest["options_page"] == "options.html"
-                assert {"popup.html", "popup.js", "options.html", "options.js"} <= set(archive.namelist())
+                assert {"popup.html", "popup.js", "options.html", "options.js", "settings.css"} <= set(archive.namelist())
+                assert b'href="settings.css"' in archive.read("popup.html")
+                assert b'href="settings.css"' in archive.read("options.html")
                 assert manifest["action"]["default_icon"] == {"16": "data-16.png", "32": "data-32.png"}
                 for icon in manifest["icons"].values():
                     assert archive.read(icon).startswith(b"\x89PNG\r\n\x1a\n")
