@@ -5,7 +5,7 @@ const responseLimit = 256 * 1024;
 const resultLimit = 7500;
 const webProtocols = ['http:', 'https:'];
 const sourceExtension = !chrome.runtime.getManifest().content_scripts?.length;
-const bindMessage = '首次使用请在已登录的工作台打开扩展菜单，选择「选项」。';
+const bindMessage = '请在扩展选项中填写工作台地址并发布查询。';
 const installMessage = '扩展缺少工作台地址，请从工作台「连接器」下载 ZIP，完整解压后重新加载。';
 
 async function loadPolicy() {
@@ -143,8 +143,7 @@ function validateFields(fields, maximum) {
   }
 }
 
-async function configure(config, action) {
-  const tool = action?.policy;
+function validatePolicy(tool) {
   if (!tool || typeof tool.url !== 'string' || tool.url.length > 2048) throw new Error('请输入有效的接口地址');
   const url = new URL(tool.url);
   if (!webProtocols.includes(url.protocol)) throw new Error('接口地址必须使用 HTTP 或 HTTPS');
@@ -157,26 +156,27 @@ async function configure(config, action) {
   if (new Set(tool.parameters).size !== tool.parameters.length || new Set(tool.fields).size !== tool.fields.length) {
     throw new Error('查询参数和返回字段不能重复');
   }
-  const revision = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const key = storageKey(action.scope, revision);
-  const result = await execute(config, tool, action.arguments);
-  await chrome.storage.local.set({ [key]: { url: url.href, parameters: tool.parameters, rows: tool.rows, fields: tool.fields } });
-  return { ...result, revision, scope: action.scope };
+  return { url: url.href, parameters: tool.parameters, rows: tool.rows, fields: tool.fields };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   async function handle() {
+    if (sender.id === chrome.runtime.id && sender.url === chrome.runtime.getURL('options.html')) {
+      if (message.type === 'validate-local-query') return { policy: validatePolicy(message.policy) };
+      if (message.type === 'test-local-query') {
+        const config = await loadPolicy().catch(() => ({}));
+        return execute(config, validatePolicy(message.policy), message.arguments);
+      }
+    }
     const config = await loadPolicy();
     if (!sender.tab || sender.tab.incognito || sender.frameId !== 0 || sender.origin !== config.workbench) {
       throw new Error('请从已配置的工作台打开数据连接器');
     }
     if (message.type === 'status') return { version: chrome.runtime.getManifest().version, browserLocalQueries: true };
-    if (message.type === 'configure') return configure(config, message.action);
-    if (message.type === 'execute' || message.type === 'inspect') {
+    if (message.type === 'execute') {
       const key = storageKey(message.action?.scope, message.action?.revision);
       const tool = (await chrome.storage.local.get(key))[key];
       if (!tool) throw new Error('当前浏览器没有此查询配置，请使用发布查询时的浏览器');
-      if (message.type === 'inspect') return { policy: tool };
       return execute(config, tool, message.action.arguments);
     }
     throw new Error('未知的数据连接器请求');

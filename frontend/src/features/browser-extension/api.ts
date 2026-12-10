@@ -50,7 +50,7 @@ export const browserApi = {
     request('/jobs/' + encodeURIComponent(job) + '/finish', signal, { client_id, result }),
 }
 
-export async function extensionRequest<T>(type: 'status' | 'execute' | 'configure' | 'inspect', action?: object, dataConnector = false): Promise<T> {
+export async function extensionRequest<T>(type: 'status' | 'execute', action?: object, dataConnector = false): Promise<T> {
   const id = createRequestId()
   return new Promise((resolve, reject) => {
     const origin = location.origin

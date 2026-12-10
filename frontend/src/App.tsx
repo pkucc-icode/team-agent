@@ -22,7 +22,6 @@ import { ExpertTeamsPage } from '@/features/expert-teams'
 import { hasPermission, type IdentitySession, SessionGate } from '@/features/identity'
 import { Link, useRoute } from '@/lib/router'
 import { ConnectorsPage } from '@/pages/connectors'
-import { BrowserDataCard } from '@/features/browser-extension/data-card'
 import { KnowledgePage } from '@/pages/knowledge'
 import { OperationsPage } from '@/pages/operations'
 import { OverviewPage } from '@/pages/overview'
@@ -202,15 +201,6 @@ function Workspace({ scope, session, sessionClient }: WorkspaceProps) {
       return <PlatformSettingsPage scope={scope}
         canRead={can('platform.read')} canWrite={can('platform.write')} />
     return <ResourceListPage key={current.id} item={current} />
-  }
-
-  if (route === 'browser-data-settings') {
-    return (
-      <main className='mx-auto w-full max-w-3xl p-4'>
-        {can('agents.read') ? <BrowserDataCard manage /> :
-          <Alert><AlertDescription>当前角色无法管理浏览器数据连接器</AlertDescription></Alert>}
-      </main>
-    )
   }
 
   return (

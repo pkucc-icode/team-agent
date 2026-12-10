@@ -195,7 +195,8 @@ def download_data_extension(request: Request, origin: HttpUrl, principal: Princi
     manifest["permissions"].remove("scripting")
     output = BytesIO()
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
-        for name in ("background.js", "bridge.js", "popup.html", "popup.js"):
+        for name in ("background.js", "bridge.js", "popup.html", "popup.js", "options.html", "options.js",
+                     "data-16.png", "data-32.png", "data-48.png", "data-128.png"):
             archive.write(ASSETS / name, name)
         archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False))
         archive.writestr("policy.json", json.dumps({"workbench": workbench}))

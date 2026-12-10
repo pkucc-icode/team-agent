@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>浏览器数据连接器</title>
+</head>
+<body>
+  <main>
+    <h1><img src="data-32.png" alt="" width="32" height="32"> 浏览器数据连接器</h1>
+    <p id="status" role="status"></p>
+    <section aria-labelledby="queries-title">
+      <h2 id="queries-title">本地查询</h2>
+      <p><button type="button" id="new-query">新建查询</button></p>
+      <ul id="queries"></ul>
+    </section>
+    <form id="query">
+      <fieldset id="editor">
+        <legend>查询配置</legend>
+        <p><label>查询名称 <input name="name" required maxlength="100"></label></p>
+        <p><label>Agent 工具说明 <input name="description" required maxlength="300"></label></p>
+        <p><label>HTTP 或 HTTPS 查询地址 <input name="url" type="url" placeholder="http://example.com/" required maxlength="2048"></label></p>
+        <p><label>查询参数（逗号分隔） <input name="parameters" placeholder="keyword,page"></label></p>
+        <p><label>JSON 记录路径（选填） <input name="rows" placeholder="data.records"></label></p>
+        <p><label>JSON 返回字段（选填） <input name="fields" placeholder="name,status"></label></p>
+        <p><label>测试参数（JSON） <textarea id="arguments" placeholder='{"keyword":"nginx"}' maxlength="4600"></textarea></label></p>
+        <p><button type="submit">保存到浏览器</button> <button type="button" id="test-query">测试查询</button>
+          <button type="button" id="delete-query" hidden>删除本地查询</button></p>
+      </fieldset>
+    </form>
+    <pre id="result" hidden></pre>
+    <section aria-labelledby="publish-title">
+      <h2 id="publish-title">发布给 Agent</h2>
+      <p>本地配置和测试可以独立使用。发布时请保持登录的工作台标签页打开。</p>
+      <p><label>工作台地址 <input id="workbench" type="url" placeholder="http://192.168.31.14:5173/"></label></p>
+      <p><button type="button" id="publish-query">发布当前查询</button>
+        <button type="button" id="withdraw-query" hidden>撤下当前查询</button>
+        <button type="button" id="import-queries">导入已发布的本地查询</button></p>
+    </section>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
