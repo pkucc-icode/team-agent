@@ -9,7 +9,7 @@ import json
 from typing import Iterator
 
 from sqlalchemy import DateTime, Integer, String, Text, create_engine, func, inspect, or_, select, update
-from sqlalchemy.engine import Connection
+from sqlalchemy.engine import Connection, URL
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 
@@ -43,12 +43,15 @@ class Document(Base):
 
 
 class Database:
-    def __init__(self, url: str):
+    def __init__(self, url: str | URL):
         self.url = url
         self.available = False
         self._factory: sessionmaker[Session] | None = None
 
-    def connect(self, *, initial_admin_tenant: str = "", initial_admin_password: str = "") -> bool:
+    def connect(
+        self, *, initial_admin_tenant: str = "", initial_admin_password: str = "",
+        initial_admin_username: str = "admin",
+    ) -> bool:
         if not self.url:
             return False
         try:
@@ -119,7 +122,7 @@ class Database:
                     from app.identity.service import seed_initial_admin
 
                     with Session(bind=connection) as session:
-                        seed_initial_admin(session, initial_admin_tenant, initial_admin_password)
+                        seed_initial_admin(session, initial_admin_tenant, initial_admin_password, initial_admin_username)
             self._factory = sessionmaker(engine, expire_on_commit=False)
             self.available = True
         except Exception as error:  # 网络、认证或权限问题都退化为不可用

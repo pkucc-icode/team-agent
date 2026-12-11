@@ -1,0 +1,105 @@
+name: team-agent
+services:
+  api:
+    image: team-agent-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    pull_policy: never
+    restart: unless-stopped
+    environment: &backend-env
+      TENANT_ID: ${TENANT_ID:?set TENANT_ID in .env}
+      INITIAL_ADMIN_USERNAME: ${INITIAL_ADMIN_USERNAME:?set INITIAL_ADMIN_USERNAME in .env}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?set INITIAL_ADMIN_PASSWORD in .env}
+      DEFAULT_USER_PASSWORD: ${DEFAULT_USER_PASSWORD:?set DEFAULT_USER_PASSWORD in .env}
+      AGENT_SECRET_KEY: ${AGENT_SECRET_KEY:?set AGENT_SECRET_KEY in .env}
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      S3_ENDPOINT: minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
+      AUTOMATION_TIMEZONE: ${AUTOMATION_TIMEZONE:-Asia/Shanghai}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      KB_BASE_URL: ${KB_BASE_URL:-}
+      KB_API_KEY: ${KB_API_KEY:-}
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:-}
+      SERVICE_ACTOR: ${SERVICE_ACTOR:-integration-client}
+      LOCAL_MCP_CONNECTORS: "${LOCAL_MCP_CONNECTORS:-[]}"
+      SKILLS_HUB_URL: ${SKILLS_HUB_URL:-}
+      SKILLS_URL_ALLOWLIST: ${SKILLS_URL_ALLOWLIST:-}
+    depends_on: &storage-ready
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck: &backend-health
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import json,urllib.request; s=json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/storage/status',timeout=3)); raise SystemExit(not (s['database'] and s['object_store']))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+  chat-worker:
+    image: team-agent-api:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      <<: *backend-env
+      CHAT_PROCESS_ROLE: worker
+      CHAT_WORKER_SLOTS: ${CHAT_WORKER_SLOTS:-4}
+    depends_on:
+      <<: *storage-ready
+      api:
+        condition: service_healthy
+    healthcheck: *backend-health
+  web:
+    image: team-agent-web:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8180}:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+  postgres:
+    image: team-agent-postgres:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  minio:
+    image: team-agent-minio:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    pull_policy: never
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  pgdata:
+  miniodata:

@@ -4,7 +4,7 @@
 
 ## 开发态
 
-当前开发目录是 `192.168.31.14:/home/ubuntu/team-agent`，工作台入口为 [5173 开发服务](http://192.168.31.14:5173/)。准备 Node 20、pnpm 10.28.2、Python 3.11 和 uv。在工程根目录执行：
+当前开发目录是 `192.168.1.61:/home/ubuntu/team-agent`，工作台入口为 [5173 开发服务](http://192.168.1.61:5173/)。准备 Node 20、pnpm 10.28.2、Python 3.11 和 uv。在工程根目录执行：
 
 ```sh
 npm ci
@@ -17,7 +17,7 @@ pnpm --dir frontend install --frozen-lockfile
 
 ## Compose 部署
 
-Compose 分别运行前端、API、对话 Worker、PostgreSQL 和 MinIO。API 与 Worker 共用后端镜像。默认 Web 端口为 8180。手动验收请按 [Docker 部署验收](docs/ops.md#docker-部署验收) 操作。在线构建、离线镜像以及初始管理员配置见 [运维与部署](docs/ops.md)。
+使用 deploy 目录中的离线部署包，按 [部署说明](deploy/README.md) 配置 .env、导入镜像并启动服务。Nginx 是默认的内网入口，监听 8180。开发态另用根目录的 Compose 配置。
 
 ## 文档入口
 

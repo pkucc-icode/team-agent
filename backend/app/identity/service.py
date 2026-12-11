@@ -83,10 +83,10 @@ def create_user(db: Session, tenant_id: str, username: str, display_name: str, p
     return user
 
 
-def seed_initial_admin(db: Session, tenant_id: str, password: str) -> None:
+def seed_initial_admin(db: Session, tenant_id: str, password: str, username: str = "admin") -> None:
     if db.get(Tenant, tenant_id) is None:
         create_tenant(db, tenant_id, "内部工作台")
-        create_user(db, tenant_id, "admin", "管理员", password, "admin")
+        create_user(db, tenant_id, username, "管理员", password, "admin")
 
 
 def update_role(db: Session, tenant_id: str, slug: str, permissions: set[str]) -> None:
