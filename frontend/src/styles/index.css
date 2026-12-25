@@ -23,6 +23,56 @@
   }
 }
 
+@layer components {
+  /* Shading stays inside the existing shape, including rounded and slotted buttons. */
+  @media (forced-colors: none) {
+    .hive-action-solid:where(:not(:disabled, [aria-disabled='true'])) {
+      background-image:
+        linear-gradient(90deg, transparent, rgb(255 255 255 / 42%) 30%, transparent 90%),
+        linear-gradient(120deg, transparent calc(100% - 17px), rgb(255 255 255 / 17%) calc(100% - 17px),
+          rgb(255 255 255 / 6%) calc(100% - 16px), transparent),
+        linear-gradient(165deg, rgb(255 255 255 / 7%), transparent 48%, rgb(0 0 0 / 7%));
+      background-size: 100% 1px, 100% 100%, 100% 100%;
+      background-repeat: no-repeat;
+    }
+
+    .hive-action-light:where(:not(:disabled, [aria-disabled='true'], [aria-current])) {
+      background-image: linear-gradient(175deg, rgb(255 255 255 / 45%), transparent 48%, rgb(42 64 110 / 4%));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .hive-action {
+      transition: color 120ms, background-color 120ms, border-color 120ms, box-shadow 120ms,
+        translate 190ms cubic-bezier(.2, 1.6, .36, 1), scale 190ms cubic-bezier(.2, 1.6, .36, 1);
+    }
+
+    /* Keep popup anchors and current navigation items fixed. */
+    .hive-action:where(:not(.hive-action-icon, [data-size^='icon'], [aria-haspopup], [aria-current], [aria-disabled='true'], :disabled)):active {
+      translate: 0 1px;
+      scale: 1 .97;
+      transition-duration: 65ms;
+      transition-timing-function: ease-out;
+    }
+
+    /* Animate the glyph without moving its hit area or overriding a spinner's transform. */
+    .hive-action:where(.hive-action-icon, [data-size^='icon']) > svg:only-child {
+      transition: scale 190ms cubic-bezier(.2, 1.6, .36, 1);
+    }
+
+    @media (hover: hover) {
+      .hive-action:where(.hive-action-icon, [data-size^='icon']):not(:disabled, [aria-disabled='true'], [aria-current]):hover > svg:only-child {
+        scale: 1.06;
+      }
+    }
+
+    .hive-action:where(.hive-action-icon, [data-size^='icon']):not(:disabled, [aria-disabled='true'], [aria-current]):active > svg:only-child {
+      scale: .88;
+      transition: scale 65ms ease-out;
+    }
+  }
+}
+
 /* Windows high contrast removes shadows. Retain the control edges and thumb. */
 @media (forced-colors: active) {
   :is([data-slot='button'], [data-slot='select-trigger'], [data-slot='switch'], [data-slot='card'], [data-slot='input-group']) {

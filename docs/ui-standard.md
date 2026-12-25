@@ -29,7 +29,7 @@
 | 入口（frontend 下） | 蜂巢版保留项 |
 | --- | --- |
 | tailwind.config.cjs | 语义色与下表定义的拟态阴影。新增命名阴影需同时登记到 src/lib/utils.ts 的 tailwind-merge 配置 |
-| src/components/ui/button.tsx | 主按钮使用主题蓝 #345AC8，悬停略浅，outline 白底细边，ghost 默认平面。危险操作继续用 destructive。参考 shadcn Radix Nova，普通按钮按下时下移 1px 并加深底色，带 aria-haspopup 的触发器、禁用项和减少动态效果模式不位移 |
+| src/components/ui/button.tsx、src/styles/index.css 的 .hive-action | 公共 Button 和 buttonVariants 统一使用原有尺寸、圆角、轮廓和语义色。主按钮、危险按钮的上沿高光和右侧斜切反光呼应蜂巢背景，outline、secondary 用轻微冷灰明暗，ghost 和 link 保持平面。单图标按钮只缩放图标，常规按钮按下轻沉、松开回弹。禁用项、弹层定位触发器和当前项保持稳定。减少动态效果时取消位移和缩放，强制颜色模式保留系统外框 |
 | ui/input、textarea、input-group、select | 保持现有尺寸，文本输入和选择器白底细边，无内阴影，聚焦使用蓝边及 3px、20% 主色外环。复合输入只显示外层轮廓，错误与禁用优先 |
 | ui/dropdown-menu、ui/context-menu | 操作菜单、筛选菜单与右键菜单复用 SelectItem 的中性高亮。普通项、复选项、单选项和子菜单入口在鼠标悬停、键盘聚焦时均为 neutral-100 浅灰底和 neutral-900 深色字。子菜单展开期间保留高亮。危险操作保留 destructive 提示色，禁用项不高亮。 |
 | ui/select 的 SelectItem | 下拉选项悬停与键盘聚焦沿用 [shadcn 中性浅色主题](https://ui.shadcn.com/docs/theming)，浅灰底 neutral-100（#F5F5F5）、深色字 neutral-900（#171717）。使用 Tailwind 3 的兼容色值，保留选中勾和触发器焦点环。部门负责人选择器通过 ComboboxItem 的 highlight="neutral" 复用此配色，标签多选保持原样 |
@@ -76,6 +76,7 @@
 | Tailwind 阴影 | 应用 | 状态 |
 | --- | --- | --- |
 | shadow-surface | 无边框资源卡片、独立统计面板 | 贴边影无偏移、模糊 2px、不透明度 13%。外层柔影下移 1px、模糊 4px、不透明度 6%。嵌套内容使用平面或细分隔线 |
+| shadow-button | 主按钮、危险按钮与轮廓按钮悬停 | 贴边短影与窄幅柔影，实色按钮取自身色系，按下恢复 shadow-pressed |
 | shadow-control | 主按钮、轮廓按钮、分段页签的当前项 | 极轻外影。空白图标按钮保持平面 |
 | shadow-menu-current | 左侧导航的当前项 | 白底配轻贴边影，下方投影向两端收窄，避免出现整条实色底边 |
 | shadow-nav-edge | 会话列表的当前项 | 仅底部使用 2px 无模糊投影，不加整圈描边。保持白底和文字颜色，不占布局空间 |
@@ -92,7 +93,7 @@
 
 ### 控件尺寸和场景例外
 
-- **按钮与表单**。Button 的 xs、sm、default 高度分别为 24、32、36px，纯图标用 icon-xs、icon-sm、icon。按钮过渡 100ms，按下 75ms，当前页、禁用、弹层触发器及减少动态效果时不下移。表单使用 Field、FieldLabel 和红色 RequiredMark。输入和 Select 默认 36px，筛选行 32px，行内按钮同高。
+- **按钮与表单**。Button 的 xs、sm、default 高度分别为 24、32、36px，纯图标用 icon-xs、icon-sm、icon。按钮颜色与阴影过渡 120ms，按下 65ms，释放回弹 190ms。仅在可悬停设备上轻微放大独立图标。表单使用 Field、FieldLabel 和红色 RequiredMark。输入和 Select 默认 36px，筛选行 32px，行内按钮同高。
 - **选择与弹层**。Dialog、AlertDialog 默认 16px 圆角。Sheet 保留贴边布局和页头页脚分隔。DropdownMenu、ContextMenu、Popover 和 Select 使用 rounded-xl、轻边线、shadow-float。Combobox 使用细外环，HoverCard 保留 rounded-lg。复用 Portal、关闭、焦点回归、可展开和碰撞处理。知识库授权搜索触发器悬停保持白底，弹层与触发器等宽且不超可用宽度。
 - **交互状态**。Calendar 保留单选与区间层次。Slider 使用 12px 白色圆形手柄、主题色描边和焦点环。Switch 滑块平移 200ms，禁用移除影子。Questionnaire 使用 Card 分步呈现，固定选项与自填框均至少 44px 高，边框与焦点反馈一致。
 - **目录与资源**。CardGrid 以容器宽度 37、56、75、94rem 为断点，从 1 列增至 5 列，间距 16px。长标题、标签和文件名在容器内截断。技能和智能体卡片沿用 44px 图标底座。技能操作用圆形 ghost 小按钮，删除用危险色。能力选择卡片与知识库检索结果用细边框、无投影，选中能力用浅蓝底与主题色边线。
