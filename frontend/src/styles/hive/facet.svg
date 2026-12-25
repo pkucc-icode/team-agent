@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -48 128 103" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="lens" x1=".07" y1=".16" x2=".9" y2=".76">
+      <stop stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".16" stop-color="#bcf1ff" stop-opacity=".86"/>
+      <stop offset=".45" stop-color="#91bfff" stop-opacity=".78"/>
+      <stop offset=".85" stop-color="#638bff" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#eefcff"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#93ebff"/>
+      <stop offset=".08" stop-color="#6587f0"/>
+      <stop offset=".24" stop-color="#354bc7"/>
+      <stop offset=".26" stop-color="#e4fcff"/>
+      <stop offset=".33" stop-color="#77b6ff"/>
+      <stop offset=".7" stop-color="#4561ec"/>
+      <stop offset=".75" stop-color="#83c4ff"/>
+      <stop offset=".77" stop-color="#3554eb"/>
+      <stop offset="1" stop-color="#98daff"/>
+    </linearGradient>
+    <path id="plate" d="M-59 0l30-30h58l30 30-30 30h-58Z"/>
+    <radialGradient id="shine">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="#d2f8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke="white" stroke-linejoin="round">
+    <use href="#plate" y="18" fill="none" stroke-opacity=".72" stroke-dasharray="3 3"/>
+    <path d="M-59 0l30 30h58L59 0v10L29 40h-58l-30-30Z" fill="url(#edge)" opacity=".95"/>
+    <use href="#plate" fill="url(#lens)" stroke-width="1.6"/>
+    <use href="#plate" transform="scale(.83)" fill="none" stroke-opacity=".55"/>
+    <path fill="white" fill-opacity=".3" stroke="none" d="M-59 0l30-30h58l6 6-75 43Z"/>
+    <use href="#plate" y="-11" fill="none" stroke-opacity=".86"/>
+  </g>
+  <ellipse cx="-29" cy="-30" rx="30" ry="16" fill="url(#shine)"/>
+  <path fill="white" d="M-56-30l25-1 2-15 2 15 24 1-24 1-2 15-2-15Z"/>
+</svg>

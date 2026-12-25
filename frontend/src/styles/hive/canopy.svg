@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="a" x2=".84" y2=".46">
+      <stop stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".6" stop-color="#82b9ff" stop-opacity=".17"/>
+      <stop offset=".94" stop-color="#486df3" stop-opacity=".39"/>
+      <stop offset="1" stop-color="#bbebff" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="b" x2=".52" y2=".66">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".58" stop-color="#7794ff" stop-opacity=".29"/>
+      <stop offset=".97" stop-color="#6cb1ff" stop-opacity=".09"/>
+      <stop offset="1" stop-color="white" stop-opacity=".75"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".93" y2="0">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".47" stop-color="white"/>
+      <stop offset=".8" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".22"/>
+    </linearGradient>
+    <linearGradient id="falloff" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#fff" stop-opacity=".33"/>
+      <stop offset=".8" stop-color="#fff" stop-opacity=".93"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="sky">
+      <stop stop-color="#86beff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#8dbcff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="white"/>
+      <stop offset=".45" stop-color="#ebfdff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#d4f8ff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="glint">
+      <ellipse rx="105" ry="39" fill="url(#light)"/>
+      <path fill="white" d="M-75 0L-2-1 0-18 2-1 75 0 2 1 0 18 -2 1Z"/>
+    </g>
+  </defs>
+  <ellipse cx="702" cy="-34" rx="700" ry="270" fill="url(#sky)"/>
+  <g transform="rotate(-12 600 0)" stroke="url(#edge)" stroke-linejoin="round">
+    <path d="M74-240L296 61H784L990-240Z" fill="url(#a)"/>
+    <path d="M-8-240L220 22H620L866-240Z" fill="url(#b)"/>
+    <path d="M189-230L510 125H1002L1218-230Z" fill="url(#b)"/>
+    <path d="M195-233L515 121H1001" fill="none" stroke-width="3" opacity=".8"/>
+    <path d="M198-230L519 117H995L1208-230Z" fill="none" opacity=".74"/>
+    <path d="M371-230L632 35H941L1170-230Z" fill="url(#a)" stroke-width="2"/>
+    <path d="M391-230L641 29H939L1153-230Z" fill="none"/>
+    <path d="M533-230L794 45H1090V-230Z" fill="#f3fbff" fill-opacity=".52"/>
+    <path d="M408-180L724 167H1044L1212-180Z" fill="url(#b)" stroke-width="2"/>
+    <path d="M530-136L850 231H1070V-136Z" fill="url(#a)"/>
+    <path d="M716-95L881 72H1088V-95Z" fill="url(#b)"/>
+    <path d="M310 137H683L797 248" fill="none" stroke="#6495f5" stroke-opacity=".37" stroke-dasharray="1 6"/>
+    <use href="#glint" x="632" y="35" stroke="none"/>
+    <use href="#glint" x="510" y="125" stroke="none"/>
+  </g>
+  <path d="M0 0H1000V240H0Z" fill="url(#falloff)"/>
+</svg>

@@ -76,13 +76,20 @@
 }
 
 /* The staggered cells form a honeycomb without image assets. */
+/* The login view crops the same scene to its higher, eastern ridge. */
 .login-hive {
   --hive-line: #dbe2f2;
   --hive-cell: #f6f8fe;
   --hive-filled: #e8edff;
   --hive-accent: #b6c5f3;
   --hive-focus: #596fc5;
-  background: radial-gradient(ellipse at 63% 45%, #edf1ff, transparent 72%), #f9faff;
+  --scene-width: 186%;
+  --scene-height: min(60%, 46vw);
+  isolation: isolate;
+  background:
+    url('./hive/canopy.svg') right top / 92% min(25%, 14rem) no-repeat,
+    radial-gradient(ellipse at 103% 63%, #d2e2ff, transparent 60%),
+    linear-gradient(133deg, #f9fbff, #fff 48%, #e9f4ff);
 }
 
 .dark .login-hive {
@@ -96,15 +103,16 @@
 
 .login-hive-grid {
   position: absolute;
-  top: 63%;
-  left: 78%;
+  z-index: -2;
+  top: 41%;
+  left: 95%;
+  opacity: .35;
+  pointer-events: none;
   width: max-content;
   transform: translate(-50%, -50%) rotate(-12deg);
-  -webkit-mask-image: linear-gradient(115deg, transparent 26%, black 56%);
-  mask-image: linear-gradient(115deg, transparent 26%, black 56%);
+  -webkit-mask-image: radial-gradient(ellipse, black 6%, transparent 68%);
+  mask-image: radial-gradient(ellipse, black 6%, transparent 68%);
 }
-
-.login-hive-drift { transform-origin: center; }
 
 .login-hive-row { display: flex; gap: 5px; margin-bottom: -19px; }
 .login-hive-row:nth-child(even) { padding-left: 37.5px; }
@@ -136,7 +144,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .login-form-entry { animation: login-form-in 360ms ease-out both; }
-  .login-hive-drift { animation: login-hive-drift 14s ease-in-out 1s infinite alternate backwards; }
   .login-hive-cell { animation: login-cell-in 600ms ease-out backwards; }
 }
 
@@ -144,41 +151,210 @@
   from { opacity: 0; transform: translateY(8px); }
 }
 
-@keyframes login-hive-drift {
-  from { transform: translate(-3px, 2px); }
-  to { transform: translate(5px, -6px) rotate(1deg); }
-}
-
 @keyframes login-cell-in {
   from { opacity: 0; transform: scale(0.85); }
 }
 
-.workspace-backdrop {
-  background-image:
-    radial-gradient(ellipse 60% 18rem at 60% -2rem, rgba(91, 165, 255, .075), transparent),
-    radial-gradient(ellipse 64% 14rem at 100% 0%, rgba(116, 106, 236, .055), transparent);
-  background-repeat: no-repeat;
+/* The illustrated column is hidden at single-column login widths. */
+@media (max-width: 1023px) and (forced-colors: none) {
+  main:has(> .login-hive) {
+    background: url('./hive/canopy.svg') right top / 92% min(27vw, 11rem) no-repeat, white;
+  }
+}
+
+/* Keep the dark surface inside the navigation, including its mobile sheet. */
+@media (forced-colors: none) {
+  [data-sidebar='sidebar'],
+  [data-slot='sidebar'].bg-sidebar {
+    /* All sidebar button states use the same palette, even active + hover. */
+    --nav-selected: #2b3852;
+    --nav-hover: rgb(163 190 255 / 12%);
+    --nav-emphasis: white;
+    color-scheme: dark;
+    color: #dce4f5;
+    background-color: #101727;
+    background-image:
+      url('./hive/signal.svg'),
+      radial-gradient(ellipse 15rem 10rem at 96% 0, #243767, transparent),
+      radial-gradient(ellipse 17rem 15rem at 0 100%, #162342, transparent);
+    background-position: right top;
+    background-size: 54% 5rem, 100% 100%, 100% 100%;
+    background-repeat: no-repeat;
+  }
+
+  [data-slot='sidebar-container'],
+  [data-sidebar='footer'],
+  [data-sidebar='menu-sub'] {
+    border-color: #29344c;
+  }
+
+  [data-sidebar='header'] .text-primary { color: #91b5ff; }
+  [data-sidebar='header'] .text-foreground { color: white; }
+  [data-sidebar='sidebar'] .text-sidebar-muted,
+  [data-slot='sidebar'].bg-sidebar .text-sidebar-muted { color: #a2b1ce; }
+
+  [data-sidebar='menu-sub-button'] { color: inherit; }
+
+  [data-sidebar='content'] :is([data-sidebar='menu-button'], [data-sidebar='menu-sub-button'])[data-active='true'] {
+    --nav-hover: var(--nav-selected);
+    color: var(--nav-emphasis);
+  }
+
+  [data-sidebar='content'] [data-active='true'] > svg { color: #a6c6ff; }
+
+  :is([data-sidebar='menu-button'], [data-sidebar='menu-sub-button']):focus-visible {
+    --tw-ring-color: #98baff;
+  }
+
+  [data-collapsible='icon'] [data-sidebar='sidebar'] {
+    background-image: none;
+  }
+
+  /* Only the preview rail carries the corner highlights. */
+  .chat-rail {
+    background-image:
+      radial-gradient(ellipse 16rem 9rem at 0 0, #dfeaff, transparent),
+      radial-gradient(ellipse 22rem 15rem at 100% 100%, #eaf2ff, transparent);
+  }
+
+  .chat-preview-current {
+    background-image: linear-gradient(105deg, white 56%, #eaf3ff);
+  }
+}
+
+/* The canopy stays above the reading surface. Only the corner catches light. */
+.workspace-backdrop,
+.chat-pane {
+  --canopy-width: min(78%, 68rem);
+  background-image: url('./hive/canopy.svg');
   background-position: right top;
-  background-size: 50% 18rem;
+  background-size: var(--canopy-width) min(13rem, 23vw);
+  background-repeat: no-repeat;
+}
+
+.workspace-backdrop {
+  isolation: isolate;
+}
+
+.chat-pane {
+  container: chat / size;
+  position: relative;
+  isolation: isolate;
+}
+
+.chat-conversation {
+  background-image: linear-gradient(#ffffff70, white), url('./hive/canopy.svg');
+  background-size: var(--canopy-width) min(8rem, 22%);
+}
+
+/* Size the illustration to the resizable panel, not the browser window. */
+.chat-new {
+  --scene-width: 100%;
+  --scene-height: min(57cqh, 47cqw);
+  background-image:
+    url('./hive/canopy.svg'),
+    radial-gradient(ellipse at 95% 72%, #e2eaff, transparent 60%),
+    radial-gradient(ellipse at 0% 85%, #e1f2ff, transparent 58%);
+  background-size: var(--canopy-width) min(23%, 13rem), 46% 90%, 40% 78%;
+  background-position: right top, right bottom, left bottom;
+}
+
+.chat-new::before,
+.chat-new::after,
+.login-hive::before,
+.login-hive::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  background: center / 100% 100% no-repeat;
+}
+
+.chat-new::before,
+.login-hive::before {
+  bottom: 0;
+  right: 0;
+  width: var(--scene-width);
+  height: var(--scene-height);
+  background-image: url('./hive/terrace.svg');
+}
+
+/* Float a single 128 × 103 facet above the column at (1319, 259)
+   in the 1440 × 540 terrace. Both layers use the same projection. */
+.chat-new::after,
+.login-hive::after {
+  right: calc(var(--scene-width) * 57 / 1440);
+  bottom: calc(var(--scene-height) * 328 / 540);
+  width: calc(var(--scene-width) * 128 / 1440);
+  height: calc(var(--scene-height) * 103 / 540);
+  background-image: url('./hive/facet.svg');
+}
+
+@container chat (max-height: 580px) {
+  .chat-new::before,
+  .chat-new::after {
+    --scene-height: min(39cqh, 44cqw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-new::before,
+  .login-hive::before {
+    animation: terrace-in 720ms cubic-bezier(.2, .75, .22, 1) backwards;
+  }
+
+  .chat-new::after,
+  .login-hive::after {
+    animation:
+      facet-in 850ms cubic-bezier(.2, .75, .22, 1) 200ms backwards,
+      facet-float 5.5s ease-in-out 1050ms infinite alternate;
+  }
+
+  .workspace-backdrop::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: 1.25rem;
+    right: calc(var(--canopy-width) * .31);
+    width: calc(var(--canopy-width) * .21);
+    height: 2.25rem;
+    background: radial-gradient(ellipse closest-side, white, transparent);
+    animation: glint 2.6s ease-in-out both;
+  }
+}
+
+@keyframes terrace-in {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+
+@keyframes facet-in {
+  from { opacity: 0; transform: translateY(65%); }
+}
+
+@keyframes facet-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-12%); }
+}
+
+@keyframes glint {
+  0% { opacity: 0; transform: translate(-75%, 60%) rotate(-10deg); }
+  45% { opacity: .95; }
+  100% { opacity: 0; transform: translate(100%, -65%) rotate(-10deg); }
 }
 
 @media (forced-colors: active) {
-  .workspace-backdrop { background-image: none; }
-}
+  .workspace-backdrop,
+  .chat-pane,
+  .login-hive { background-image: none; }
 
-/* A single band of light, clear of the side panels and reading surface. */
-.chat-pane {
-  container: chat / size;
-  --chat-light-height: 8rem;
-  background-image:
-    radial-gradient(ellipse 46% 100% at 42% 0%, rgba(91, 165, 255, .13), transparent),
-    radial-gradient(ellipse 35% 83% at 65% 0%, rgba(116, 106, 236, .10), transparent);
-  background-repeat: no-repeat;
-  background-size: 100% var(--chat-light-height);
-}
+  .workspace-backdrop::before,
+  .chat-new::before,
+  .chat-new::after,
+  .login-hive::before,
+  .login-hive::after { content: none; }
 
-.chat-new {
-  --chat-light-height: min(48%, 28rem);
+  .login-hive-grid { display: none; }
 }
 
 /* The automatic margins collapse first when attachments need more space. */

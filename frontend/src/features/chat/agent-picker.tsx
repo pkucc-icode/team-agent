@@ -39,7 +39,7 @@ export function ChatAgentPicker({ agents, value, unavailableName, loading, disab
       trigger={
         <Button type='button' variant='ghost' disabled={disabled || loading}
           aria-label={active || unavailableName ? '选择智能体，当前为 ' + label : '选择智能体'}
-          className='min-w-0 max-w-64 shrink justify-start gap-2 px-2 text-[15px] font-semibold'>
+          className='min-w-0 max-w-64 shrink justify-start gap-2 px-2 text-[15px] font-semibold hover:bg-primary/[0.07] active:bg-primary/[0.07] data-[state=open]:bg-primary/[0.07]'>
           {loading && !active && !unavailableName ? <Skeleton className='h-4 w-24' /> : <span className='truncate'>{label}</span>}
           <ArrowLeftRight aria-hidden='true' className='size-4 text-muted-foreground' />
         </Button>

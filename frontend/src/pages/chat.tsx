@@ -645,7 +645,7 @@ export function ChatPage({ scope, browserClientId, customClientId, dataClientId,
         librariesLoading={agentOptions.isFetching && !agentOptions.data}
         onChange={updateDock} onReturnFocus={() => previewToggle.current?.focus()} /> : undefined}
       sidebar={showSessions ? (
-        <section id='chat-session-list' aria-label='会话列表' className='flex h-full min-h-0 min-w-0 flex-col bg-sidebar'>
+        <section id='chat-session-list' aria-label='会话列表' className='flex h-full min-h-0 min-w-0 flex-col bg-background'>
           <div className='shrink-0 px-3 pb-2'>
             <div className='flex h-14 items-center'>
               <Button className='w-full rounded-lg' disabled={creating}

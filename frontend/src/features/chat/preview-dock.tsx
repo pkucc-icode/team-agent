@@ -91,18 +91,20 @@ export function PreviewDock({ dock, sessionId, workspace, scope, libraries, libr
   }
 
   return (
-    <aside id='chat-call-preview' aria-label='右侧标签页' className='flex h-full min-h-0 min-w-0 flex-col bg-background'>
+    <aside id='chat-call-preview' aria-label='右侧标签页' className='chat-rail flex h-full min-h-0 min-w-0 flex-col bg-sidebar'>
       <Tabs value={dock.active ?? ''} onValueChange={(active) => onChange((current) => ({ ...current, active }))}
         className='min-h-0 min-w-0 flex-1 gap-0'>
-        <div className='flex h-14 min-w-0 shrink-0 items-center gap-1 border-b border-border/70 bg-sidebar-tab px-2'>
+        <div className='flex h-14 min-w-0 shrink-0 items-center gap-1 border-b border-slate-200/80 px-2'>
           <ScrollArea orientation='horizontal' className='min-w-0 flex-1'
             viewportClassName='!overflow-y-hidden' ref={strip}>
             <TabsList aria-label='预览标签页' className='h-9 min-w-max justify-start gap-1 rounded-none bg-transparent px-1 py-0.5'>
               {dock.tabs.map((tab) => (
                 <div key={tab.id} className={cn('flex min-w-0 max-w-48 shrink-0 items-center rounded-lg',
-                  dock.active === tab.id && 'bg-background text-accent-foreground shadow-control')}>
+                  dock.active === tab.id
+                    ? 'chat-preview-current bg-sidebar-selected text-foreground shadow-menu-current'
+                    : 'hover:bg-sidebar-accent')}>
                   <TabsTrigger value={tab.id} title={tab.title}
-                    className='h-8 min-w-0 justify-start px-2 text-[13px] data-[state=active]:bg-transparent data-[state=active]:text-accent-foreground data-[state=active]:shadow-none'
+                    className='h-8 min-w-0 justify-start px-2 text-[13px] data-[state=active]:bg-transparent data-[state=active]:text-foreground group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none'
                     onKeyDown={(event) => {
                       if (event.key !== 'Delete') return
                       event.preventDefault()
@@ -147,7 +149,7 @@ export function PreviewDock({ dock, sessionId, workspace, scope, libraries, libr
                   {tab.kind === 'new' && (
                     <div className='space-y-2'>
                       {guideEntries.map(({ tab: entry, label, icon: Icon }) => (
-                        <Item key={entry.id} size='sm' variant='default' asChild className='w-full rounded-xl text-start hover:bg-muted'>
+                        <Item key={entry.id} size='sm' variant='outline' asChild className='w-full rounded-lg border-slate-200/80 bg-background/80 text-start hover:bg-background hover:shadow-control'>
                           <button type='button' onClick={() => onChange((current) => openTab(current, entry, true))}>
                             <ItemMedia variant='icon' className='rounded-lg border-transparent bg-accent text-primary'><Icon className='size-4' /></ItemMedia>
                             <ItemContent><ItemTitle>{label}</ItemTitle></ItemContent>
@@ -173,7 +175,7 @@ export function PreviewDock({ dock, sessionId, workspace, scope, libraries, libr
 
 function AttachmentPreview({ file }: { file: PreviewFile }) {
   return (
-    <div className='h-full min-h-0 min-w-0 p-3'>
+    <div className='h-full min-h-0 min-w-0 bg-background p-3'>
       <Suspense fallback={<FilePreviewSkeleton />}>
         <FilePreview source={file} showDownload />
       </Suspense>

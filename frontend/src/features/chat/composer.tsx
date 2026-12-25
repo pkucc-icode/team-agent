@@ -306,7 +306,7 @@ export function ChatComposer({ options, activeModel, draft, onDraftChange, attac
             ))}
             <DropdownMenu onOpenChange={(next) => { if (next) onOpenOptions() }}>
               <DropdownMenuTrigger asChild>
-                <InputGroupButton size='sm' variant='ghost' className='ms-auto max-w-40 min-w-0 rounded-2xl font-normal text-secondary-foreground'
+                <InputGroupButton size='sm' variant='ghost' className='ms-auto max-w-40 min-w-0 rounded-2xl font-normal text-secondary-foreground hover:bg-primary/[0.07] active:bg-primary/[0.07] data-[state=open]:bg-primary/[0.07]'
                   disabled={disabled || busy || waiting || !options}
                   aria-label={modelLabel ? '选择模型，当前为 ' + modelLabel : '选择模型'}>
                   <span className='truncate'>{modelLabel ?? '选择模型'}</span><ChevronDown />
@@ -322,7 +322,7 @@ export function ChatComposer({ options, activeModel, draft, onDraftChange, attac
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <InputGroupButton variant='ghost' size='sm' className='rounded-2xl font-normal text-secondary-foreground'
+                <InputGroupButton variant='ghost' size='sm' className='rounded-2xl font-normal text-secondary-foreground hover:bg-primary/[0.07] active:bg-primary/[0.07] data-[state=open]:bg-primary/[0.07]'
                   aria-label={'执行强度，当前为' + executionLevels[difficulty].label}
                   disabled={disabled || busy || waiting}>{executionLevels[difficulty].label}<ChevronDown /></InputGroupButton>
               </DropdownMenuTrigger>

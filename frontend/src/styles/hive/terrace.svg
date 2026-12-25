@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 540" preserveAspectRatio="none">
+  <defs>
+    <!-- Each prism has three refracted faces below a polished six-sided cap. -->
+    <linearGradient id="cap" x2=".95" y2=".48">
+      <stop stop-color="white"/>
+      <stop offset=".51" stop-color="#f2f8ff"/>
+      <stop offset=".97" stop-color="#c8ddff"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="frost" x2=".8" y2=".8">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#dceaff"/>
+      <stop offset="1" stop-color="#a2bdff"/>
+    </linearGradient>
+    <linearGradient id="sapphire" x2=".97" y2=".33">
+      <stop stop-color="#e9fcff"/>
+      <stop offset=".11" stop-color="#9ce3ff"/>
+      <stop offset=".54" stop-color="#5886ff"/>
+      <stop offset=".88" stop-color="#3353fc"/>
+      <stop offset="1" stop-color="#b2caff"/>
+    </linearGradient>
+    <linearGradient id="left">
+      <stop stop-color="#dcebff"/>
+      <stop offset=".09" stop-color="#b1ceff"/>
+      <stop offset=".86" stop-color="#6381ef"/>
+      <stop offset="1" stop-color="#c9e8ff"/>
+    </linearGradient>
+    <linearGradient id="front">
+      <stop stop-color="#f7ffff"/>
+      <stop offset=".06" stop-color="#c3dbff"/>
+      <stop offset=".37" stop-color="#e7f4ff"/>
+      <stop offset=".98" stop-color="#f3f6ff"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <linearGradient id="right">
+      <stop stop-color="#d6e6ff"/>
+      <stop offset=".06" stop-color="#8eaafa"/>
+      <stop offset=".54" stop-color="#bdceff"/>
+      <stop offset="1" stop-color="#eef5ff"/>
+    </linearGradient>
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x2="0" y1="0" y2="162">
+      <stop stop-color="#244acb" stop-opacity=".30"/>
+      <stop offset=".24" stop-color="#96dcff" stop-opacity=".02"/>
+      <stop offset=".79" stop-color="#7086e2" stop-opacity=".61"/>
+      <stop offset="1" stop-color="#2545c1" stop-opacity=".77"/>
+    </linearGradient>
+    <linearGradient id="core" gradientUnits="userSpaceOnUse" x1="42" y1="15" x2="-24" y2="111">
+      <stop stop-color="#1436d3"/>
+      <stop offset=".31" stop-color="#304aef"/>
+      <stop offset=".71" stop-color="#70caff"/>
+      <stop offset="1" stop-color="#e5faff"/>
+    </linearGradient>
+    <linearGradient id="reflection" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="32" y2="92">
+      <stop stop-color="#fff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="hex" d="M-60 0l30-30h60l30 30-30 30h-60Z"/>
+    <path id="wall" d="M-60 0l30 30h60L60 0v330H-60Z"/>
+    <g id="body">
+      <path d="M-60 0l30 30v300h-30Z" fill="url(#left)"/>
+      <path d="M-30 30H30v300h-60Z" fill="url(#front)"/>
+      <path d="M30 30L60 0v330H30Z" fill="url(#right)"/>
+      <use href="#wall" fill="url(#glass)"/>
+    </g>
+    <g id="rim" fill="none" stroke="white">
+      <path d="M-60 0l30 30h60L60 0m-90 30v236M30 30v236" stroke-opacity=".86" stroke-width="1.5"/>
+      <path d="M-60 4l30 30h60L60 4" stroke-opacity=".54"/>
+      <use href="#hex" stroke-width="1.7" stroke-linejoin="round"/>
+    </g>
+    <g id="porcelain">
+      <use href="#body"/>
+      <use href="#hex" fill="url(#cap)"/>
+      <use href="#rim"/>
+    </g>
+    <g id="ice">
+      <use href="#body"/>
+      <use href="#wall" fill="#4471fd" opacity=".30"/>
+      <use href="#hex" fill="url(#frost)"/>
+      <use href="#rim"/>
+    </g>
+    <g id="blue">
+      <use href="#body"/>
+      <use href="#wall" fill="url(#core)" opacity=".90"/>
+      <path d="M-60 0l30 30v200h-30ZM30 30L60 0v230H30Z" fill="#1136cb" opacity=".62"/>
+      <path d="M-59 0l29 30h60L59 0v26L30 110h-60L-59 82Z" fill="url(#reflection)"/>
+      <use href="#hex" fill="url(#sapphire)"/>
+      <use href="#hex" transform="scale(.89)" fill="none" stroke="white" stroke-opacity=".47"/>
+      <use href="#rim"/>
+    </g>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#eef6ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#e0eeff"/>
+    </linearGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="white"/>
+      <stop offset=".24" stop-color="#dbf6ff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#bfe9ff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="flare">
+      <ellipse rx="74" ry="63" fill="url(#bloom)"/>
+      <path fill="white" d="M-67 0 Q-2 -1 -2 -3L0 -25 2 -3Q2 -1 67 0 2 1 2 3L0 25 -2 3Q-2 1 -67 0Z"/>
+    </g>
+    <radialGradient id="sky">
+      <stop stop-color="#579aff" stop-opacity=".56"/>
+      <stop offset=".61" stop-color="#85bbff" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#90b8ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x2="1" y2="0">
+      <stop stop-color="#6084ed" stop-opacity=".3"/>
+      <stop offset=".26" stop-color="#6592fc" stop-opacity=".14"/>
+      <stop offset=".53" stop-color="#a1c0ff" stop-opacity=".04"/>
+      <stop offset=".92" stop-color="#5071fd" stop-opacity=".34"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <path id="ray" d="M-10 117C368 483 970 628 1450 86"/>
+    <g id="spark" fill="white">
+      <circle r="7" opacity=".43"/>
+      <circle r="3.5" stroke="#749fff"/>
+    </g>
+  </defs>
+  <ellipse cx="78" cy="320" rx="542" ry="320" fill="url(#sky)"/>
+  <ellipse cx="1390" cy="290" rx="598" ry="288" fill="url(#sky)"/>
+  <g fill="none" stroke="url(#trail)" stroke-width="1.3">
+    <use href="#ray"/>
+    <use href="#ray" y="30" opacity=".35"/>
+    <path d="M-10 90C171 450 1248 600 1450 35" stroke="white" opacity=".86"/>
+    <path d="M-10 98C192 450 1300 603 1450 73" stroke="white" opacity=".55"/>
+    <path d="M-10 227Q877 749 1450 57" stroke-dasharray="2 7"/>
+  </g>
+  <g fill="white">
+    <circle cx="68" cy="96" r="2.6"/><circle cx="165" cy="220" r="2"/>
+    <circle cx="232" cy="191" r="3.5"/><circle cx="287" cy="277" r="1.5"/>
+    <circle cx="1021" cy="276" r="2.6"/><circle cx="1071" cy="290" r="1.7"/>
+    <circle cx="1191" cy="161" r="3.4"/><circle cx="1240" cy="107" r="1.8"/>
+    <circle cx="1398" cy="69" r="2.1"/><circle cx="1406" cy="107" r="3"/>
+  </g>
+  <use href="#spark" x="110" y="215"/>
+  <use href="#spark" x="1226" y="285"/>
+  <use href="#spark" x="1378" y="162"/>
+  <use href="#spark" x="332" y="343"/>
+  <use href="#spark" x="1042" y="372"/>
+  <!-- The low, distant ridges leave the space above the valley open. -->
+  <g opacity=".52">
+    <use href="#ice" x="17" y="196"/>
+    <use href="#porcelain" x="110" y="259"/>
+    <use href="#porcelain" x="203" y="306"/>
+    <use href="#ice" x="296" y="340"/>
+    <use href="#porcelain" x="389" y="378"/>
+    <use href="#ice" x="482" y="447"/>
+    <use href="#porcelain" x="575" y="441"/>
+    <use href="#ice" x="668" y="492"/>
+    <use href="#porcelain" x="761" y="462"/>
+    <use href="#porcelain" x="854" y="424"/>
+    <use href="#ice" x="947" y="392"/>
+    <use href="#porcelain" x="1040" y="341"/>
+    <use href="#ice" x="1133" y="267"/>
+    <use href="#porcelain" x="1226" y="240"/>
+    <use href="#porcelain" x="1319" y="179"/>
+    <use href="#ice" x="1412" y="141"/>
+  </g>
+  <g opacity=".97">
+    <use href="#porcelain" x="17" y="308"/>
+    <use href="#porcelain" x="110" y="328"/>
+    <use href="#blue" x="203" y="376"/>
+    <use href="#porcelain" x="296" y="420"/>
+    <use href="#porcelain" x="389" y="459"/>
+    <use href="#ice" x="482" y="492"/>
+    <use href="#ice" x="947" y="460"/>
+    <use href="#porcelain" x="1040" y="422"/>
+    <use href="#ice" x="1133" y="385"/>
+    <use href="#porcelain" x="1226" y="337"/>
+    <use href="#blue" x="1319" y="259"/>
+    <use href="#porcelain" x="1412" y="309"/>
+  </g>
+  <path fill="url(#haze)" d="M0 320H1440V540H0Z"/>
+  <!-- Front row -->
+  <use href="#blue" x="17" y="381"/>
+  <use href="#ice" x="110" y="433"/>
+  <use href="#porcelain" x="203" y="495"/>
+  <use href="#porcelain" x="296" y="482"/>
+  <use href="#ice" x="389" y="528"/>
+  <use href="#porcelain" x="482" y="562"/>
+  <use href="#ice" x="575" y="555"/>
+  <use href="#porcelain" x="668" y="533"/>
+  <use href="#porcelain" x="761" y="545"/>
+  <use href="#ice" x="854" y="529"/>
+  <use href="#porcelain" x="947" y="552"/>
+  <use href="#ice" x="1040" y="516"/>
+  <use href="#porcelain" x="1133" y="483"/>
+  <use href="#ice" x="1226" y="421"/>
+  <use href="#porcelain" x="1319" y="380"/>
+  <use href="#blue" x="1412" y="412"/>
+  <use href="#porcelain" x="17" y="484"/>
+  <use href="#porcelain" x="110" y="548"/>
+  <use href="#porcelain" x="296" y="557"/>
+  <use href="#porcelain" x="1133" y="563"/>
+  <use href="#blue" x="1226" y="539"/>
+  <use href="#porcelain" x="1319" y="468"/>
+  <use href="#ice" x="1412" y="495"/>
+  <path d="M1259 253V95l30-30h60l30 30v158" fill="url(#bloom)" opacity=".56"/>
+  <path d="M1259 253V95m30 190V178m60 107V178m30 75V95" stroke="#fff" stroke-dasharray="3 6" stroke-width="1.25" opacity=".72"/>
+  <use href="#flare" x="1289" y="289"/>
+  <use href="#flare" x="173" y="406"/>
+</svg>

@@ -76,9 +76,11 @@ export function ConversationList({ sessions, selectedId, runningIds, disabled, o
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <ContextMenuTrigger asChild disabled={disabled}>
-                          <Button variant={row.id === selectedId ? 'secondary' : 'ghost'} size='sm'
+                          <Button variant='ghost' size='sm'
                             aria-current={row.id === selectedId ? 'true' : undefined}
-                            aria-label={label} className='h-9 w-full min-w-0 max-w-full justify-start overflow-hidden rounded-lg px-2.5 text-start font-normal text-foreground hover:bg-sidebar-accent aria-[current=true]:bg-sidebar-selected aria-[current=true]:shadow-nav-edge aria-[current=true]:font-medium aria-[current=true]:hover:bg-sidebar-selected'
+                            aria-label={label} className='h-9 w-full min-w-0 max-w-full justify-start overflow-hidden rounded-lg px-2.5 text-start font-normal text-foreground
+                              hover:bg-neutral-50 hover:shadow-control active:bg-neutral-100 data-[state=open]:bg-neutral-100
+                              aria-[current=true]:bg-neutral-100 aria-[current=true]:font-medium aria-[current=true]:shadow-session-current'
                             disabled={disabled} onClick={() => onSelect(row)}>
                             {running && <LoaderCircle aria-hidden='true' className='size-3.5 animate-spin text-primary motion-reduce:animate-none' />}
                             {unread && <span aria-hidden='true' className='size-2 shrink-0 rounded-full bg-primary' />}

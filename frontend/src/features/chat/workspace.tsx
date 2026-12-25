@@ -46,14 +46,14 @@ export function ChatWorkspace({ sidebar, children, preview }: {
           groupResizeBehavior='preserve-pixel-size'>
           {sidebar}
         </ResizablePanel>
-        <ResizableHandle aria-label='调整会话列表尺寸' className='shrink-0 hover:bg-primary/40 focus-visible:bg-primary/40' />
+        <ResizableHandle aria-label='调整会话列表尺寸' className='shrink-0 bg-slate-200 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 motion-reduce:transition-none' />
         </>}
         <ResizablePanel id='chat-main' className='min-h-0 min-w-0' minSize={horizontal ? 264 : 220}>
           {children}
         </ResizablePanel>
         {preview && (
           <>
-            <ResizableHandle aria-label='调整右侧面板尺寸' className='shrink-0 hover:bg-primary/40 focus-visible:bg-primary/40' />
+            <ResizableHandle aria-label='调整右侧面板尺寸' className='shrink-0 bg-slate-200 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 motion-reduce:transition-none' />
             <ResizablePanel id='chat-preview' className='min-h-0 min-w-0'
               defaultSize={horizontal ? 320 : 196} minSize={horizontal ? 216 : 140} maxSize={horizontal ? '55%' : '60%'}
               groupResizeBehavior='preserve-pixel-size'>

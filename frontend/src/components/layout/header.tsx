@@ -14,11 +14,11 @@ export function PageTitle({ route, title }: { route: string; title: string }) {
   return (
     <div className='flex min-w-0 items-center gap-2.5'>
       {Icon && (
-        <ItemMedia aria-hidden='true' className='size-9 rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 text-primary'>
+        <ItemMedia aria-hidden='true' variant='icon' className='size-9 rounded-md border-primary/10 bg-accent text-accent-foreground'>
           <Icon className='size-5' />
         </ItemMedia>
       )}
-      <h1 className='truncate text-[22px] font-semibold leading-7 text-foreground'>{title}</h1>
+      <h1 className='truncate text-[22px] font-semibold leading-7 text-slate-900'>{title}</h1>
     </div>
   )
 }
