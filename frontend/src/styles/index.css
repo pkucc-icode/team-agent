@@ -125,56 +125,59 @@
   border: 0 !important;
 }
 
-/* The staggered cells form a honeycomb without image assets. */
-/* The login view crops the same scene to its higher, eastern ridge. */
+/* One continuous field. The grid fades before its edges and drifts inside the mask. */
 .login-hive {
-  --hive-line: #dbe2f2;
-  --hive-cell: #f6f8fe;
-  --hive-filled: #e8edff;
-  --hive-accent: #b6c5f3;
-  --hive-focus: #596fc5;
-  --scene-width: 186%;
-  --scene-height: min(60%, 46vw);
+  --unit: clamp(3.25rem, min(5.6vw, 10vh), 7rem);
+  --hive-line: #c2d2f8;
+  --hive-cell: #f3f7ff;
+  --hive-filled: #c5d8ff;
+  --hive-accent: #789bf9;
+  --hive-focus: #345ac8;
   isolation: isolate;
   background:
-    url('./hive/canopy.svg') right top / 92% min(25%, 14rem) no-repeat,
-    radial-gradient(ellipse at 103% 63%, #d2e2ff, transparent 60%),
-    linear-gradient(133deg, #f9fbff, #fff 48%, #e9f4ff);
+    radial-gradient(ellipse 65% 58% at 85% 72%, #b8cfff, transparent 94%),
+    radial-gradient(ellipse 72% 56% at 40% 43%, white 12%, transparent),
+    linear-gradient(136deg, #f9faff 12%, #eef3ff 65%, #d8e6ff);
 }
 
 .dark .login-hive {
-  --hive-line: #354164;
+  --hive-line: #435581;
   --hive-cell: #1c243b;
   --hive-filled: #29365b;
   --hive-accent: #475b96;
-  --hive-focus: #8295e1;
-  background: radial-gradient(ellipse at 63% 45%, #273253, transparent 72%), #151c30;
+  --hive-focus: #6689ef;
+  background: radial-gradient(ellipse at 80% 68%, #273a70, transparent 70%), #151c30;
 }
 
 .login-hive-grid {
   position: absolute;
-  z-index: -2;
-  top: 41%;
-  left: 95%;
-  opacity: .35;
+  z-index: -1;
+  top: 68%;
+  left: 78%;
   pointer-events: none;
   width: max-content;
   transform: translate(-50%, -50%) rotate(-12deg);
-  -webkit-mask-image: radial-gradient(ellipse, black 6%, transparent 68%);
-  mask-image: radial-gradient(ellipse, black 6%, transparent 68%);
+  --edge: radial-gradient(ellipse 47% 50% at 53% 50%, black 26%, rgb(0 0 0 / 58%) 59%, transparent 98%);
+  -webkit-mask-image: var(--edge);
+  mask-image: var(--edge);
 }
 
-.login-hive-row { display: flex; gap: 5px; margin-bottom: -19px; }
-.login-hive-row:nth-child(even) { padding-left: 37.5px; }
+.login-hive-row {
+  display: flex;
+  gap: calc(var(--unit) * .07);
+  height: calc(var(--unit) * .89);
+}
+
+.login-hive-row:nth-child(even) { padding-left: calc(var(--unit) * .535); }
 
 .login-hive-cell {
   position: relative;
   display: block;
-  width: 70px;
-  height: 81px;
+  width: var(--unit);
+  height: calc(var(--unit) * 1.155);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--hive-line);
-  opacity: 0.45;
+  background: linear-gradient(155deg, white 20%, var(--hive-line) 68%);
+  opacity: .5;
 }
 
 .login-hive-cell::after {
@@ -185,15 +188,78 @@
   background: var(--hive-cell);
 }
 
-.login-hive-cell[data-tone='o'],
-.login-hive-cell[data-tone='a'],
-.login-hive-cell[data-tone='x'] { opacity: 1; }
-.login-hive-cell[data-tone='o']::after { background: var(--hive-filled); }
-.login-hive-cell[data-tone='a']::after { background: var(--hive-accent); }
-.login-hive-cell[data-tone='x']::after { background: var(--hive-focus); }
+.login-hive-cell[data-tone='o'] { --face: var(--hive-filled); --depth: 4%; }
+.login-hive-cell[data-tone='a'] { --face: var(--hive-accent); --depth: 8%; }
+.login-hive-cell[data-tone='x'] { --face: var(--hive-focus); --depth: 12%; }
+
+/* The lower facets share the same clipped silhouette as the illuminated cap. */
+.login-hive-cell:not([data-tone='.']) {
+  opacity: 1;
+  background:
+    linear-gradient(180deg, white 22%, transparent 55%),
+    linear-gradient(90deg, #98baff, var(--face) 48%, #f1fbff 50%, #9ab5ff 51%, #5b80d8);
+}
+
+.login-hive-cell:not([data-tone='.'])::after {
+  bottom: var(--depth);
+  background:
+    radial-gradient(ellipse at 30% 10%, rgb(255 255 255 / 52%), transparent 42%),
+    linear-gradient(143deg, rgb(255 255 255 / 52%), rgb(255 255 255 / 14%) 44%, transparent 44.5%),
+    linear-gradient(30deg, rgb(255 255 255 / 38%), transparent 38%, rgb(255 255 255 / 16%)),
+    var(--face);
+}
+
+.login-hive-cell[data-tone='x']::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 15% 17% 27%;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0,
+    50% 2%, 2% 26%, 2% 74%, 50% 98%, 98% 74%, 98% 26%, 50% 2%);
+  background: linear-gradient(130deg, white, #9bdaff 48%, white);
+}
+
+/* One unit in the grid maps to 1000 viewBox units. Both paths drift with the cells. */
+.login-hive-drift { position: relative; }
+.login-hive-circuit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: white;
+  stroke-width: 15;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.login-hive-circuit .trail,
+.login-hive-circuit .pulse,
+.login-hive-circuit .tip { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-hive-circuit g { --period: 5.6s; --phase: -1.9s; }
+  .login-hive-circuit g + g { --period: 7.4s; --phase: -3.7s; }
+
+  .login-hive-circuit .trail { --length: 165; stroke: #3e77fb; stroke-width: 54; opacity: .78; }
+  .login-hive-circuit .pulse { --length: 98; stroke: #c5f9ff; stroke-width: 31; }
+  .login-hive-circuit .tip { --length: 2; stroke-width: 95; }
+
+  .login-hive-circuit :is(.trail, .pulse, .tip) {
+    display: inline;
+    stroke-dasharray: calc(var(--length) * 1px) calc(1000px - var(--length) * 1px);
+    animation: hive-flow var(--period) linear var(--phase) infinite;
+  }
+}
+
+@keyframes hive-flow {
+  from { stroke-dashoffset: calc(var(--length) * 1px); }
+  to { stroke-dashoffset: calc(var(--length) * 1px - 1000px); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .login-form-entry { animation: login-form-in 360ms ease-out both; }
+  .login-hive-drift { animation: login-hive-drift 14s ease-in-out 1s infinite alternate backwards; }
   .login-hive-cell { animation: login-cell-in 600ms ease-out backwards; }
 }
 
@@ -201,14 +267,18 @@
   from { opacity: 0; transform: translateY(8px); }
 }
 
+@keyframes login-hive-drift {
+  from { transform: translate(-3px, 2px); }
+  to { transform: translate(5px, -6px) rotate(1deg); }
+}
+
 @keyframes login-cell-in {
   from { opacity: 0; transform: scale(0.85); }
 }
 
-/* The illustrated column is hidden at single-column login widths. */
 @media (max-width: 1023px) and (forced-colors: none) {
   main:has(> .login-hive) {
-    background: url('./hive/canopy.svg') right top / 92% min(27vw, 11rem) no-repeat, white;
+    background: radial-gradient(ellipse 85% 24rem at 98% 0%, #e2ebff, transparent), white;
   }
 }
 
@@ -310,9 +380,7 @@
 }
 
 .chat-new::before,
-.chat-new::after,
-.login-hive::before,
-.login-hive::after {
+.chat-new::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -320,8 +388,7 @@
   background: center / 100% 100% no-repeat;
 }
 
-.chat-new::before,
-.login-hive::before {
+.chat-new::before {
   bottom: 0;
   right: 0;
   width: var(--scene-width);
@@ -331,8 +398,7 @@
 
 /* Float a single 128 × 103 facet above the column at (1319, 259)
    in the 1440 × 540 terrace. Both layers use the same projection. */
-.chat-new::after,
-.login-hive::after {
+.chat-new::after {
   right: calc(var(--scene-width) * 57 / 1440);
   bottom: calc(var(--scene-height) * 328 / 540);
   width: calc(var(--scene-width) * 128 / 1440);
@@ -348,13 +414,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chat-new::before,
-  .login-hive::before {
+  .chat-new::before {
     animation: terrace-in 720ms cubic-bezier(.2, .75, .22, 1) backwards;
   }
 
-  .chat-new::after,
-  .login-hive::after {
+  .chat-new::after {
     animation:
       facet-in 850ms cubic-bezier(.2, .75, .22, 1) 200ms backwards,
       facet-float 5.5s ease-in-out 1050ms infinite alternate;
@@ -400,9 +464,7 @@
 
   .workspace-backdrop::before,
   .chat-new::before,
-  .chat-new::after,
-  .login-hive::before,
-  .login-hive::after { content: none; }
+  .chat-new::after { content: none; }
 
   .login-hive-grid { display: none; }
 }

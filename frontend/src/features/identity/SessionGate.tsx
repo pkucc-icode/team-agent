@@ -41,6 +41,12 @@ const hiveRows = [
   '.oaxaoo.', '..oaoo..', '...o.o..', '........',
 ]
 
+// Half a column is 535 units. Each 890-unit row alternates sloped and vertical seams.
+const hiveRoutes = [
+  'M500 5318 L1035 5627 1570 5318 V4737 L2105 4428 2640 4737 3175 4428 V3847 L3710 3538 4245 3847 4780 3538 V2957 L5315 2648 V2067 L5850 1758 V1177 L6385 868 V287 L6920 -22',
+  'M8525 2067 L7990 1758 7455 2067 6920 1758 6385 2067 V2648 L5850 2957 5315 2648 4780 2957 V3538 L5315 3847 V4428 L4780 4737 4245 4428 3710 4737 V5318 L3175 5627 V6208 L2640 6517 V7098',
+]
+
 function LoginForm() {
   const fieldsId = useId()
   const appName = useAppName()
@@ -93,6 +99,16 @@ function LoginForm() {
                 ))}
               </div>
             ))}
+            <svg className="login-hive-circuit" viewBox="0 0 9025 7120" preserveAspectRatio="none">
+              {hiveRoutes.map((route) => (
+                <g key={route}>
+                  <path d={route} opacity=".55" />
+                  <path d={route} pathLength="1000" className="trail" />
+                  <path d={route} pathLength="1000" className="pulse" />
+                  <path d={route} pathLength="1000" className="tip" />
+                </g>
+              ))}
+            </svg>
           </div>
         </div>
         <div className="login-form-entry absolute inset-x-[10%] bottom-[8%] top-0 flex flex-col justify-center">
