@@ -9,11 +9,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'hive-action-solid bg-primary text-primary-foreground shadow-control hover:bg-primary/95 hover:shadow-button hover:shadow-primary/25 active:shadow-pressed active:bg-accent-foreground',
+          'hive-action-solid bg-primary text-primary-foreground shadow-control hover:bg-primary/95 active:shadow-pressed active:bg-accent-foreground',
         destructive:
-          'hive-action-solid bg-destructive text-white shadow-control hover:shadow-button hover:shadow-destructive/20 active:shadow-pressed hover:bg-destructive/90 active:bg-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
+          'hive-action-solid bg-destructive text-white shadow-control active:shadow-pressed hover:bg-destructive/90 active:bg-destructive focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
         outline:
-          'hive-action-light border bg-background shadow-control hover:bg-muted hover:shadow-button hover:text-foreground active:shadow-pressed data-[state=open]:bg-secondary dark:bg-input/30 dark:border-input dark:hover:bg-input/50',
+          'hive-action-light border bg-background shadow-control hover:bg-muted hover:text-foreground active:shadow-pressed data-[state=open]:bg-secondary dark:bg-input/30 dark:border-input dark:hover:bg-input/50',
         secondary:
           'hive-action-light bg-secondary text-secondary-foreground hover:bg-secondary/80 active:shadow-pressed',
         ghost:

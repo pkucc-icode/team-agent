@@ -35,7 +35,6 @@ module.exports = {
       },
       boxShadow: {
         'session-current': '0 0 0 1px rgba(0,0,0,.065), 0 1px 2px rgba(0,0,0,.05)',
-        button: '0 1px 2px rgba(24,32,53,.08), 0 4px 9px -4px rgba(24,32,53,.18)',
         control: '0 1px 2px rgba(32,35,41,.06)',
         'menu-current': '0 0 2px rgba(26,40,65,.16), 0 2px 3px -1px rgba(26,40,65,.13)',
         'nav-edge': '0 2px 0 #d5dae3',
